@@ -7,6 +7,11 @@
   --ink-accent: #3D5AFE;
   --ink-accent-hover: #2F4AE0;
   --ink-accent-soft: #EEF1FF;
+  /* Fill behind white text (primary buttons, FAB, selected chips). Kept
+     separate from --ink-accent because the dark theme's lighter accent reads
+     well as text on dark surfaces but fails WCAG AA under white text. */
+  --ink-accent-solid: #3D5AFE;
+  --ink-accent-solid-hover: #2F4AE0;
   --ink-success: #10B981;
   --ink-warn: #F59E0B;
   --ink-danger: #EF4444;
@@ -26,6 +31,8 @@
   --ink-accent: #6C84FF;
   --ink-accent-hover: #8197FF;
   --ink-accent-soft: rgba(108, 132, 255, 0.16);
+  --ink-accent-solid: #4A63F0;
+  --ink-accent-solid-hover: #3F58E6;
   --ink-field-bg: #1C232F;
   --ink-field-bg-hover: #222B39;
   --ink-nav-bg: rgba(14, 17, 23, 0.85);
@@ -123,7 +130,7 @@ button { font-family: inherit; }
 .ink-body { font-size: 16px; line-height: 1.55; }
 .ink-small { font-size: 13px; line-height: 1.5; color: var(--ink-muted); }
 
-.ink-stat-value { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; }
+.ink-stat-value { font-size: 44px; line-height: 1; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .ink-stat-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); }
 .ink-stat-hint { font-size: 13px; color: var(--ink-muted); }
 
@@ -177,10 +184,6 @@ button { font-family: inherit; }
 @media (max-width: 768px) {
   .ink-nav-links { display: none; }
 }
-.ink-nav-mobile-toggle { display: none; }
-@media (max-width: 768px) {
-  .ink-nav-mobile-toggle { display: inline-flex; }
-}
 
 /* Mobile sheet */
 .ink-sheet-backdrop {
@@ -212,8 +215,8 @@ button { font-family: inherit; }
   white-space: nowrap;
 }
 .ink-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.ink-btn-primary { background: var(--ink-accent); color: white; }
-.ink-btn-primary:hover:not(:disabled) { background: var(--ink-accent-hover); }
+.ink-btn-primary { background: var(--ink-accent-solid); color: white; }
+.ink-btn-primary:hover:not(:disabled) { background: var(--ink-accent-solid-hover); }
 .ink-btn-ghost { border-color: var(--ink-border); }
 .ink-btn-ghost:hover:not(:disabled) { background: var(--ink-accent-soft); border-color: var(--ink-accent); color: var(--ink-accent); }
 .ink-btn-flat:hover:not(:disabled) { background: var(--ink-accent-soft); }
@@ -222,14 +225,42 @@ button { font-family: inherit; }
 .ink-btn-icon { width: 40px; padding: 0; border-radius: 999px; }
 .ink-btn .material-icons { font-size: 20px; }
 
-.ink-fab {
-  position: fixed; right: 18px; bottom: 18px; z-index: 30;
-  width: 56px; height: 56px; border-radius: 999px;
-  background: var(--ink-accent); color: white; border: none; cursor: pointer;
-  box-shadow: 0 6px 20px rgba(61, 90, 254, 0.35);
-  display: inline-flex; align-items: center; justify-content: center;
+/* Must come after .ink-btn: both are single-class selectors, so whichever is
+   declared later wins — declared earlier, .ink-btn's inline-flex kept the
+   hamburger visible on desktop next to the full nav. */
+.ink-nav-mobile-toggle { display: none; }
+@media (max-width: 768px) {
+  .ink-nav-mobile-toggle { display: inline-flex; }
 }
-.ink-fab:hover { background: var(--ink-accent-hover); }
+
+/* Keyboard focus ring for every interactive surface. :focus-visible keeps
+   it off mouse clicks so the minimal look survives for pointer users. */
+.ink-btn:focus-visible, .ink-nav-link:focus-visible,
+.ink-thumb:focus-visible, .ink-device-card:focus-visible, .ink-action-card:focus-visible,
+.bento-tile.is-clickable:focus-visible, .ink-row-link:focus-visible, .ink-expansion > summary:focus-visible,
+.ink-tab:focus-visible {
+  outline: 2px solid var(--ink-accent);
+  outline-offset: 2px;
+}
+
+
+/* ---------- Tabs ------------------------------------------------------------- */
+.ink-tabs {
+  display: flex; gap: 4px; width: 100%;
+  border-bottom: 1px solid var(--ink-border);
+  overflow-x: auto; scrollbar-width: none;
+}
+.ink-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 14px; margin-bottom: -1px;
+  border: none; border-bottom: 2px solid transparent; background: none;
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ink-muted);
+  cursor: pointer; white-space: nowrap;
+  transition: color 120ms ease-out, border-color 120ms ease-out;
+}
+.ink-tab .material-icons { font-size: 18px; }
+.ink-tab:hover { color: var(--ink-text); }
+.ink-tab.is-active { color: var(--ink-text); border-bottom-color: var(--ink-accent); }
 
 /* ---------- Action cards --------------------------------------------------------- */
 .ink-action-card {
@@ -258,7 +289,8 @@ button { font-family: inherit; }
   display: block;
 }
 .ink-thumb:hover { border-color: var(--ink-accent); transform: translateY(-2px); }
-.ink-thumb img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: var(--ink-field-bg); }
+.ink-thumb img, .ink-thumb .ink-img-fallback { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: var(--ink-field-bg); }
+.ink-thumb .ink-img-fallback { display: flex; }
 .ink-thumb .ink-thumb-caption {
   display: block; padding: 8px 12px;
   font-size: 13px; color: var(--ink-muted);
@@ -268,6 +300,23 @@ button { font-family: inherit; }
   .ink-thumb { transition: none; }
   .ink-thumb:hover { transform: none; }
 }
+
+/* Gallery grid: two columns on phones instead of one 240px-min column per
+   row, which turned a 16-image page into a ~7000px scroll. */
+.ink-gallery { display: grid; gap: 16px; width: 100%; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+@media (max-width: 560px) {
+  .ink-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ink-gallery .ink-thumb-caption { padding: 6px 8px; font-size: 12px; }
+}
+
+/* Stand-in for an image whose file is missing or failed to load, so the
+   layout keeps its shape instead of collapsing to the browser's alt text. */
+.ink-img-fallback {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--ink-field-bg); color: var(--ink-muted);
+  width: 100%; aspect-ratio: 4 / 3;
+}
+.ink-img-fallback .material-icons { font-size: 28px; opacity: 0.6; }
 
 /* ---------- Device cards --------------------------------------------------------------- */
 .ink-device-card {
@@ -287,6 +336,7 @@ button { font-family: inherit; }
 .ink-device-image {
   width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--ink-field-bg); display: block;
 }
+.ink-device-image.ink-img-fallback { display: flex; }
 .ink-device-image-empty {
   width: 100%; aspect-ratio: 4 / 3; background: var(--ink-field-bg);
   display: flex; align-items: center; justify-content: center;
@@ -386,10 +436,10 @@ button { font-family: inherit; }
   box-shadow: 0 1px 3px rgba(11, 18, 32, 0.25);
   transition: transform 140ms ease-out;
 }
-.ink-switch input:checked + .ink-switch-track { background: var(--ink-accent); }
+.ink-switch input:checked + .ink-switch-track { background: var(--ink-accent-solid); }
 .ink-switch input:checked + .ink-switch-track::after { transform: translateX(16px); }
 .ink-switch input:disabled + .ink-switch-track { opacity: 0.45; }
-.ink-switch input:focus-visible + .ink-switch-track { box-shadow: 0 0 0 2px var(--ink-accent-soft); }
+.ink-switch input:focus-visible + .ink-switch-track { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
 
 /* Slider */
 .ink-slider-row { display: flex; align-items: center; gap: 12px; }
@@ -601,13 +651,54 @@ input[type='range']::-moz-range-thumb {
 
 .ink-empty { font-style: italic; color: var(--ink-muted); font-size: 14px; }
 
+/* Empty list with a next step, instead of a lone italic line. */
+.ink-empty-state {
+  width: 100%;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 40px 20px; text-align: center;
+  border: 1px dashed var(--ink-border); border-radius: 16px;
+  color: var(--ink-muted);
+}
+.ink-empty-state .material-icons { font-size: 32px; opacity: 0.7; }
+.ink-empty-state-title { font-size: 16px; font-weight: 500; color: var(--ink-text); }
+
+/* Clickable list row (schedule entries, grids). */
+.ink-row-link {
+  width: 100%;
+  display: flex; gap: 16px; align-items: center;
+  padding: 14px 16px;
+  background: var(--ink-surface);
+  border: 1px solid var(--ink-border);
+  border-radius: 14px;
+  transition: border-color 120ms ease-out;
+}
+.ink-row-link:hover { border-color: var(--ink-accent); }
+
+/* Secondary detail (absolute timestamps next to a relative one) that phones
+   don't have the width for. */
+@media (max-width: 560px) {
+  .ink-hide-narrow { display: none !important; }
+}
+
+/* Settings: cards flow into two columns on wide screens instead of one
+   narrow column leaving half the page empty. */
+.ink-settings-grid {
+  display: grid; gap: 20px; width: 100%;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  align-items: start;
+}
+
+/* Inline note explaining why controls are disabled. */
+.ink-disabled-reason { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-muted); }
+.ink-disabled-reason .material-icons { font-size: 16px; }
+
 /* MOTD screens section: keep the per-device part dropdown a steady width so
    the device rows align instead of jumping with each label length. */
 .motd-part-select { min-width: 220px; }
 
 .ink-res-badge {
   font-size: 11px; padding: 2px 6px; border-radius: 4px;
-  background: rgba(11, 18, 32, 0.06); white-space: nowrap;
+  background: var(--ink-field-bg); white-space: nowrap;
 }
 
 .ink-meta-value {

@@ -6,7 +6,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Button, Expansion, NumberField, Switch, TextArea, TextField } from '../components/fields'
 import { useNotify } from '../components/Toast'
-import { BackLink, Badge, LoadError, PageHeader, Spinner } from '../components/ui'
+import { BackLink, Badge, LoadError, MediaImg, PageHeader, Spinner } from '../components/ui'
 import { api, ApiError, DeviceNotConnectedError, errMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDatetime, isHttpUrl } from '../lib/format'
@@ -125,11 +125,23 @@ function ImageDetailBody({ image }: { image: Image }) {
 
       <div className="row w-full gap-5 wrap items-start">
         <div className="bento-tile flex-1" style={{ padding: 16, minWidth: 280 }}>
-          <img
+          {/* Reserve the image's own aspect ratio so the tile has its final
+              size before the (large, original-resolution) file arrives. */}
+          <MediaImg
             src={einkPreview ? einkPreviewUrl(image.id) : mediaUrl(image.storage_path)}
             alt={imageTitle(image)}
             loading="lazy"
-            style={{ width: '100%', maxHeight: '72vh', objectFit: 'contain', borderRadius: 12, background: 'var(--ink-field-bg)' }}
+            style={{
+              width: '100%',
+              maxHeight: '72vh',
+              objectFit: 'contain',
+              borderRadius: 12,
+              background: 'var(--ink-field-bg)',
+              aspectRatio:
+                image.original_width && image.original_height
+                  ? `${image.original_width} / ${image.original_height}`
+                  : '4 / 3',
+            }}
           />
           <div className="row w-full items-center justify-between wrap gap-2">
             <Switch label="E-ink preview" checked={einkPreview} onChange={setEinkPreview} />
@@ -185,9 +197,6 @@ function ImageDetailBody({ image }: { image: Image }) {
       </div>
 
       <div className="ink-action-bar">
-        <Button flat onClick={() => navigate('/images')}>
-          Back
-        </Button>
         {isAdmin && (
           <Button
             flat

@@ -74,7 +74,7 @@ test('display jobs tab creates a job and opens its editor', async ({ page }) => 
 
     // Back on the list (client-side, so no in-flight request is aborted),
     // the row's edit button leads to the same editor.
-    await page.getByRole('link', { name: '← All jobs' }).click()
+    await page.getByRole('link', { name: 'Back to jobs' }).click()
     await page.waitForLoadState('networkidle')
     const row = page.locator('.bento-tile', { has: page.getByRole('heading', { name }) })
     await row.getByTitle('Edit', { exact: true }).click()
@@ -89,7 +89,7 @@ test('display jobs tab creates a job and opens its editor', async ({ page }) => 
 
 test('jobs tab state lives in the URL', async ({ page }) => {
   await page.goto('/jobs', { waitUntil: 'networkidle' })
-  await page.getByRole('button', { name: 'Gemini' }).click()
+  await page.getByRole('tab', { name: 'Gemini' }).click()
   await expect(page).toHaveURL(/tab=gemini/)
   await expect(page.getByRole('button', { name: 'New Gemini job' })).toBeVisible()
 })

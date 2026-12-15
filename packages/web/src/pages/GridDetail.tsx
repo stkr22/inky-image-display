@@ -11,7 +11,7 @@ import { Button, NumberField, Switch, TextField } from '../components/fields'
 import { describeCron, ScheduleEditor, type ScheduleValue } from '../components/ScheduleEditor'
 import { GridLayoutEditor, layoutRowsFromGrid, type LayoutRows } from '../components/GridLayoutEditor'
 import { useNotify } from '../components/Toast'
-import { Badge, DocumentTitle, EmptyNote, LoadError, Spinner } from '../components/ui'
+import { BackLink, Badge, DocumentTitle, EmptyNote, LoadError, MediaImg, Spinner } from '../components/ui'
 import { api, errMessage } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { deviceProfilesQuery, devicesQuery } from '../lib/queries'
@@ -109,6 +109,8 @@ function GridHeader({ grid, devices, onChanged }: { grid: Grid; devices: Device[
   return (
     <div className="row w-full items-end justify-between wrap gap-3">
       <DocumentTitle title={grid.name} />
+      <div className="row items-center gap-2">
+      <BackLink to="/displays" title="Back to displays" />
       <div className="col gap-0">
         <span className="ink-eyebrow">Grid</span>
         <h2 className="ink-h2">{grid.name}</h2>
@@ -121,10 +123,8 @@ function GridHeader({ grid, devices, onChanged }: { grid: Grid; devices: Device[
             : 'No display schedule'}
         </span>
       </div>
+      </div>
       <div className="row gap-2 items-center">
-        <Link to="/displays" className="ink-small">
-          ← Displays
-        </Link>
         <Button flat icon="edit" onClick={() => setEditOpen(true)}>
           Edit
         </Button>
@@ -385,9 +385,19 @@ function QueueCard({ grid, onChanged }: { grid: Grid; onChanged: () => void }) {
         >
           Next
         </Button>
+        {/* The only release control on the page (the images card used to
+            carry a duplicate). Disabled when nothing holds the panels, and
+            says so — a bare greyed-out button left operators guessing. */}
         <Button
+          flat
           danger
+          icon="logout"
           disabled={busy || (!held && !status?.group_id)}
+          title={
+            !held && !status?.group_id
+              ? 'Nothing is held — the panels already follow their normal rotation'
+              : 'Return the panels to solo rotation'
+          }
           onClick={() => act('Released — panels updated immediately.', () => api.releaseGrid(grid.id))}
         >
           Release
@@ -415,7 +425,7 @@ function QueueCard({ grid, onChanged }: { grid: Grid; onChanged: () => void }) {
             {index + 1}.
           </span>
           {entry.storage_path && (
-            <img
+            <MediaImg
               src={mediaUrl(entry.storage_path, 240)}
               alt=""
               style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 6 }}
@@ -696,17 +706,6 @@ function ImageActions({
   const notify = useNotify()
   const gridImages = images
 
-  const release = async () => {
-    try {
-      await api.releaseGrid(grid.id)
-    } catch (err) {
-      notify(`Release failed: ${errMessage(err)}`, 'negative')
-      return
-    }
-    notify('Grid released — devices return to solo.', 'positive')
-    onChanged()
-  }
-
   const display = async (image: Image) => {
     try {
       await api.displayGridImage(grid.id, image.id)
@@ -720,12 +719,7 @@ function ImageActions({
 
   return (
     <div className="ink-card">
-      <div className="row w-full items-center justify-between">
-        <h3 className="ink-h3">Images for this grid</h3>
-        <Button flat icon="logout" onClick={release}>
-          Release devices
-        </Button>
-      </div>
+      <h3 className="ink-h3">Images for this grid</h3>
       {poolTotal > images.length && (
         <span className="ink-small">
           Showing the first {images.length} of {poolTotal} images in this grid's pool — filter the library by this
@@ -752,7 +746,7 @@ function ImageActions({
                 flexDirection: 'column',
               }}
             >
-              <img
+              <MediaImg
                 src={mediaUrl(image.storage_path, 480)}
                 loading="lazy"
                 alt={imageTitle(image)}

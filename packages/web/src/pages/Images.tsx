@@ -1,4 +1,4 @@
-// Image library: searchable, filterable, paginated gallery with an upload FAB
+// Image library: searchable, filterable, paginated gallery with a header upload button
 // and a multi-select mode for bulk delete / bulk grid assignment.
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -9,7 +9,7 @@ import { Button, Icon, SelectField, TextField } from '../components/fields'
 import { useNotify } from '../components/Toast'
 import { CreateGroupDialog } from '../components/groups/CreateGroupDialog'
 import { GroupsSection } from '../components/groups/GroupsSection'
-import { EmptyNote, LoadError, PageHeader, Spinner } from '../components/ui'
+import { EmptyState, LoadError, MediaImg, PageHeader, Spinner } from '../components/ui'
 import { api, type ImageListFilters } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { gridsQuery, imageGroupsQuery } from '../lib/queries'
@@ -184,6 +184,35 @@ export function Images() {
     ...(groups ?? []).map((g) => ({ value: g.id, label: `Group: ${g.name}` })),
   ]
   const groupNameById = new Map((groups ?? []).map((g) => [g.id, g.name]))
+  const hasFilters = Boolean(source || gridFilter || groupFilter || orientation || excludedFilter || search)
+
+  // Rendered above and below the gallery so paging doesn't need a scroll
+  // back to the top of a 30-image page.
+  const pager = (
+    <div className="row gap-1 items-center">
+      <button
+        className="ink-btn ink-btn-flat ink-btn-icon"
+        disabled={offset === 0}
+        onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
+        aria-label="Previous page"
+        title="Previous page"
+      >
+        <Icon name="chevron_left" />
+      </button>
+      <span className="ink-small">
+        {images && images.length > 0 ? `${offset + 1}–${offset + images.length} of ${total}` : 'No results'}
+      </span>
+      <button
+        className="ink-btn ink-btn-flat ink-btn-icon"
+        disabled={offset + PAGE_SIZE >= total}
+        onClick={() => setOffset(offset + PAGE_SIZE)}
+        aria-label="Next page"
+        title="Next page"
+      >
+        <Icon name="chevron_right" />
+      </button>
+    </div>
+  )
 
   return (
     <>
@@ -196,9 +225,14 @@ export function Images() {
               Done
             </Button>
           ) : (
-            <Button ghost icon="checklist" onClick={() => setSelecting(true)}>
-              Select
-            </Button>
+            <>
+              <Button ghost icon="checklist" onClick={() => setSelecting(true)}>
+                Select
+              </Button>
+              <Button primary icon="upload" onClick={() => navigate('/images/new')}>
+                Upload
+              </Button>
+            </>
           )
         }
       />
@@ -238,27 +272,7 @@ export function Images() {
           ]}
         />
         <div className="flex-1" />
-        <div className="row gap-1 items-center">
-          <button
-            className="ink-btn ink-btn-flat ink-btn-icon"
-            disabled={offset === 0}
-            onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-            aria-label="Previous page"
-          >
-            <Icon name="chevron_left" />
-          </button>
-          <span className="ink-small">
-            {images && images.length > 0 ? `Showing ${offset + 1}–${offset + images.length} of ${total}` : 'No results'}
-          </span>
-          <button
-            className="ink-btn ink-btn-flat ink-btn-icon"
-            disabled={offset + PAGE_SIZE >= total}
-            onClick={() => setOffset(offset + PAGE_SIZE)}
-            aria-label="Next page"
-          >
-            <Icon name="chevron_right" />
-          </button>
-        </div>
+        {pager}
       </div>
 
       {isAdmin && (
@@ -275,12 +289,25 @@ export function Images() {
       {isError && <LoadError what="images" error={error} onRetry={() => refetch()} />}
       {isPending ? (
         <Spinner />
-      ) : isError && !data ? null : (
-        <div
-          className="w-full gap-4"
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))' }}
-        >
-          {visibleImages?.length === 0 && <EmptyNote>No images.</EmptyNote>}
+      ) : isError && !data ? null : visibleImages?.length === 0 ? (
+        hasFilters ? (
+          <EmptyState icon="search_off" title="No images match these filters" hint="Try a different search or reset a filter." />
+        ) : (
+          <EmptyState
+            icon="photo_library"
+            title="Your library is empty"
+            hint="Upload a photo, generate one, or set up an Immich sync job."
+            action={
+              isAdmin && (
+                <Button primary icon="upload" onClick={() => navigate('/images/new')}>
+                  Upload an image
+                </Button>
+              )
+            }
+          />
+        )
+      ) : (
+        <div className="ink-gallery">
           {visibleImages?.map((image) => (
             <GalleryTile
               key={image.id}
@@ -294,6 +321,8 @@ export function Images() {
         </div>
       )}
 
+      {total > PAGE_SIZE && <div className="row w-full justify-end">{pager}</div>}
+
       {selecting && selected.size > 0 && (
         <BulkActionBar
           selectedIds={[...selected]}
@@ -304,11 +333,6 @@ export function Images() {
         />
       )}
 
-      {isAdmin && !selecting && (
-        <button className="ink-fab" title="Upload image" onClick={() => navigate('/images/new')}>
-          <Icon name="upload" style={{ fontSize: 24 }} />
-        </button>
-      )}
     </>
   )
 }
@@ -328,7 +352,7 @@ function GalleryTile({
 }) {
   const body = (
     <>
-      <img src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
+      <MediaImg src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
       <span className="ink-thumb-caption">{imageTitle(image)}</span>
       {groupName ? (
         // Grouped images are out of regular rotation — the group's grid
@@ -347,7 +371,7 @@ function GalleryTile({
             top: 8,
             right: 8,
             borderRadius: 999,
-            background: selected ? 'var(--ink-accent)' : 'rgba(255,255,255,0.85)',
+            background: selected ? 'var(--ink-accent-solid)' : 'rgba(255,255,255,0.85)',
             color: selected ? 'white' : 'var(--ink-muted)',
             padding: 2,
             fontSize: 18,
@@ -364,6 +388,16 @@ function GalleryTile({
         className="ink-thumb"
         style={{ position: 'relative', outline: selected ? '2px solid var(--ink-accent)' : 'none' }}
         onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onToggle()
+          }
+        }}
+        role="checkbox"
+        aria-checked={selected}
+        aria-label={imageTitle(image)}
+        tabIndex={0}
       >
         {body}
       </div>

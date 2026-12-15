@@ -54,6 +54,11 @@ so gallery pages never race another spec's cleanup.
   verifies the panel preset yields exact pixel dimensions via the API, the
   thumbnail endpoint serves a variant, then deletes the image so reruns stay
   clean. Also seeds and searches an image through the gallery search box.
+- `ux.spec.ts` — design-review regressions with stubbed API data: nav toggle
+  only on narrow screens, missing-media placeholder, header upload button,
+  two-column phone gallery, Displays ordering/overdue/offline explanations,
+  jobs empty state + header worker badge, dirty-gated Settings saves,
+  dark-mode button contrast, keyboard focus ring.
 - `guest.spec.ts` — mints a guest invite on the Settings page, opens it in a
   fresh browser context, and verifies the restricted guest UI (GenAI, gallery
   and image detail make no request outside the guest allowlist) plus sign-out;
