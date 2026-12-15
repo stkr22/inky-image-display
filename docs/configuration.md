@@ -471,3 +471,7 @@ is not user-extensible.
 | `width`, `height` | int | Panel-native dimensions (landscape, longer side first); immutable |
 | `model` | str | Hardware identifier; immutable |
 | `is_default` | bool | Exactly one row marked default — used by genai when no profile is supplied. Flip via `POST /api/device-profiles/{id}/set-default`. |
+
+## MCP server (`inky-image-display-mcp`)
+
+Configured with `INKY_MCP_*` variables; see [mcp.md](mcp.md#configuration) for the full table.
