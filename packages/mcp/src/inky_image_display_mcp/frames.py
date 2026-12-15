@@ -1,8 +1,9 @@
 """Resolve the names people use for frames to registered devices.
 
-Devices have no display name: a frame is known by its ``device_id`` (e.g.
-``frame-3``) and optionally its ``room``. People and agents say "frame 3",
-"Frame3", "3" or "the kitchen", so matching is deliberately forgiving — but
+A frame is known by its optional friendly ``name`` (set in the UI), its
+``device_id`` (e.g. ``frame-3``, from the controller config) and optionally
+its ``room``. People and agents say "frame 3", "Frame3", "3", "the hallway
+frame" or "the kitchen", so matching is deliberately forgiving — but
 never guesses: a selector that could mean more than one frame is an error
 listing the candidates, because pushing to the wrong panel is worse than
 asking again.
@@ -38,8 +39,20 @@ def _compact(text: str) -> str:
 
 
 def frame_label(device: DeviceResponse) -> str:
-    """How a frame is presented to the agent: its id plus room when known."""
-    return f"{device.device_id} ({device.room})" if device.room else device.device_id
+    """How a frame is presented to the agent: name, then id and room when they add anything."""
+    extras = [x for x in (device.device_id if device.name else None, device.room) if x]
+    head = device.name or device.device_id
+    return f"{head} ({', '.join(extras)})" if extras else head
+
+
+def _identifiers(device: DeviceResponse) -> list[str]:
+    """Names that point at exactly this frame: its friendly name and its id."""
+    return [i for i in (device.name, device.device_id) if i]
+
+
+def _ambiguous(selector: str, candidates: list[DeviceResponse]) -> FrameResolutionError:
+    names = ", ".join(frame_label(d) for d in candidates)
+    return FrameResolutionError(f"'{selector}' is ambiguous; it could be: {names}. Use the exact frame name.")
 
 
 def _resolve_one(selector: str, devices: list[DeviceResponse]) -> list[DeviceResponse]:
@@ -48,8 +61,12 @@ def _resolve_one(selector: str, devices: list[DeviceResponse]) -> list[DeviceRes
         msg = "Empty frame name"
         raise FrameResolutionError(msg)
 
-    # Tier 1: exact id. Ids are unique, so this is never ambiguous.
-    exact = [d for d in devices if wanted in {d.device_id.casefold(), str(d.id)}]
+    # Tier 1: exact friendly name, id or UUID. The API keeps names unique
+    # against other names and ids, so more than one hit only happens when a
+    # newly registered panel's id collides with an existing name.
+    exact = [d for d in devices if wanted in {*(i.casefold() for i in _identifiers(d)), str(d.id)}]
+    if len(exact) > 1:
+        raise _ambiguous(selector, exact)
     if exact:
         return exact
 
@@ -61,29 +78,26 @@ def _resolve_one(selector: str, devices: list[DeviceResponse]) -> list[DeviceRes
 
     # Tier 3: same name ignoring case/punctuation/spacing ("Frame 3" == "frame-3").
     compact = _compact(wanted)
-    by_compact_id = [d for d in devices if _compact(d.device_id) == compact]
-    if len(by_compact_id) == 1:
-        return by_compact_id
+    by_compact = [d for d in devices if any(_compact(i) == compact for i in _identifiers(d))]
+    if len(by_compact) == 1:
+        return by_compact
     by_compact_room = [d for d in devices if d.room and _compact(d.room) == compact]
-    if by_compact_room and not by_compact_id:
+    if by_compact_room and not by_compact:
         return by_compact_room
 
-    # Tier 4: every token of the selector appears in the id or room
+    # Tier 4: every token of the selector appears in the name, id or room
     # ("3" -> "frame-3", "kitchen" -> room "Kitchen left"). Only accepted when
     # unique; several hits are reported instead of picked from.
     wanted_tokens = set(_tokens(wanted))
     partial = [
         d
         for d in devices
-        if wanted_tokens and (wanted_tokens <= set(_tokens(d.device_id)) or wanted_tokens <= set(_tokens(d.room or "")))
+        if wanted_tokens and any(wanted_tokens <= set(_tokens(text)) for text in [*_identifiers(d), d.room or ""])
     ]
     if len(partial) == 1:
         return partial
-    candidates = by_compact_id or partial
-    if candidates:
-        names = ", ".join(frame_label(d) for d in candidates)
-        msg = f"'{selector}' is ambiguous; it could be: {names}. Use the exact frame name."
-        raise FrameResolutionError(msg)
+    if by_compact or partial:
+        raise _ambiguous(selector, by_compact or partial)
 
     known = ", ".join(frame_label(d) for d in devices) or "none registered"
     msg = f"No frame matches '{selector}'. Known frames: {known}."

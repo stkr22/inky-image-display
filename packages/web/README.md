@@ -59,6 +59,10 @@ so gallery pages never race another spec's cleanup.
   two-column phone gallery, Displays ordering/overdue/offline explanations,
   jobs empty state + header worker badge, dirty-gated Settings saves,
   dark-mode button contrast, keyboard focus ring.
+- `device-name.spec.ts` — renames a device on the Displays page against a
+  stubbed devices API: the name replaces the ID in the heading, a taken name
+  (409) keeps the dialog open with the API's reason, and an empty field
+  sends `clear_name`.
 - `guest.spec.ts` — mints a guest invite on the Settings page, opens it in a
   fresh browser context, and verifies the restricted guest UI (GenAI, gallery
   and image detail make no request outside the guest allowlist) plus sign-out;

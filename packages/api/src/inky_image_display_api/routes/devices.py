@@ -149,21 +149,42 @@ async def get_device(request: Request, device_id: str) -> DeviceResponse:
         )[0]
 
 
+async def _ensure_name_free(session: AsyncSession, device: Device, name: str) -> None:
+    """Reject a name that would make "which frame?" ambiguous.
+
+    Checked case-insensitively against other devices' names *and* ids:
+    agents and people address frames by either, so "Frame-2" as the name of
+    one panel while another panel's id is "frame-2" would leave the
+    reference with two plausible targets.
+    """
+    wanted = name.casefold()
+    others = await session.exec(select(Device).where(col(Device.id) != device.id))
+    for other in others.all():
+        if wanted in {(other.name or "").casefold(), other.device_id.casefold()}:
+            raise HTTPException(status_code=409, detail=f"'{name}' is already used by device {other.device_id}")
+
+
 @router.patch("/{device_id}")
 async def update_device(request: Request, device_id: str, body: DeviceUpdate) -> DeviceResponse:
     """Update editable device fields.
 
     Exposes the rotation cadence (pass ``clear_refresh_interval=True`` to
-    reset the override back to the global default) and the pin flag that
-    holds the current image. Other device fields (room, orientation,
-    profile) are managed via registration. Validation of the seconds range
-    happens in the schema layer.
+    reset the override back to the global default), the pin flag that
+    holds the current image and the friendly name (``clear_name=True``
+    removes it). Other device fields (room, orientation, profile) are
+    managed via registration. Validation of the seconds range and name
+    format happens in the schema layer.
     """
     async with AsyncSession(request.app.state.engine) as session:
         result = await session.exec(select(Device).where(Device.device_id == device_id))
         device = result.first()
         if device is None:
             raise HTTPException(status_code=404, detail="Device not found")
+        if body.clear_name:
+            device.name = None
+        elif body.name is not None:
+            await _ensure_name_free(session, device, body.name)
+            device.name = body.name
         if body.clear_refresh_interval:
             device.refresh_interval_seconds = None
         elif body.refresh_interval_seconds is not None:

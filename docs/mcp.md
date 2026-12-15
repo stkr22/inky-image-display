@@ -7,6 +7,7 @@ Claude Desktop, any MCP client) so you can say things like:
 - "Pin the pictures on frames 1 to 3"
 - "What am I seeing on frames 2 and 4?"
 - "Put a beach photo on the kitchen frames"
+- "Call the frame in the hallway 'Hallway'"
 
 It is a thin client of the REST API — it holds no state and talks to no
 S3/MQTT itself — so it can run anywhere that can reach the API.
@@ -25,14 +26,19 @@ S3/MQTT itself — so it can run anywhere that can reach the API.
 | `pin_frames` / `unpin_frames` | Hold the current picture / resume rotation | yes |
 | `clear_frames` | Blank the panels | yes |
 | `set_rotation_interval` | Per-frame rotation interval in seconds, or back to the global default | yes |
+| `rename_frame` | Give one frame a friendly name, or remove it | yes |
 
 ### Naming frames
 
-Frames have no separate display name: a frame is its `device_id`
-(e.g. `frame-3`) and optionally its `room`. Every frame tool takes a list of
-names and matches forgivingly — `frame-3`, `Frame 3`, `frame3` and `3` all
-mean `frame-3`, but `1` never matches `frame-13`. A room name selects every
-frame in that room, and `all` selects every frame.
+A frame can have a friendly **name** (set with *Rename* on the Displays page
+or the `rename_frame` tool, e.g. "Frame 3" or "Hallway"), always has its
+technical `device_id` (from the controller config, e.g. `inky-a1b2`), and
+optionally a `room`. Every frame tool takes a list of names and matches
+forgivingly: the name or the id, ignoring case, spaces and punctuation —
+`Frame 3`, `frame-3` and `3` all mean the frame named "Frame 3", but `1`
+never matches `frame-13`. A room name selects every frame in that room, and
+`all` selects every frame. Tool results call each frame by its name (or its
+id when unnamed).
 
 Matching never guesses: a name that fits more than one frame, or none, is an
 error listing the candidates, and **all names are resolved before anything

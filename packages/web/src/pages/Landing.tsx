@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
-import { imageTitle, mediaUrl, type Device, type Image } from '../lib/types'
+import { deviceName, imageTitle, mediaUrl, type Device, type Image } from '../lib/types'
 import { Icon } from '../components/fields'
 import { Badge, BentoGrid, DocumentTitle, MediaImg, Stat, Tile } from '../components/ui'
 import { devicesQuery } from '../lib/queries'
@@ -53,7 +53,7 @@ function HealthAlerts() {
         >
           <Icon name="warning" style={{ color: 'var(--ink-danger)' }} />
           <span className="ink-body flex-1">
-            <strong>{device.device_id}</strong>{' '}
+            <strong>{deviceName(device)}</strong>{' '}
             {device.refresh_state === 'failed_stale'
               ? 'has been failing to refresh — automatic retries did not recover it; the panel likely needs a power cycle.'
               : 'reported a failed refresh — the controller is retrying automatically.'}
@@ -154,7 +154,7 @@ function MiniDevice({ device }: { device: Device }) {
       <div className="col gap-1" style={{ padding: 12 }}>
         <div className="row items-center justify-between">
           <span className="truncate" style={{ fontSize: 14, fontWeight: 500 }}>
-            {device.device_id}
+            {deviceName(device)}
           </span>
           {/* Labelled: a bare grey dot read as "neutral", not "offline". */}
           <Badge tone={device.is_online ? 'ok' : 'warn'}>{device.is_online ? 'Online' : 'Offline'}</Badge>

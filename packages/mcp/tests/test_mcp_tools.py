@@ -207,3 +207,39 @@ async def test_api_unreachable_is_a_tool_error(fake_api, client):
     error = await call_error(client, "list_frames")
 
     assert "API unreachable" in error
+
+
+async def test_named_frames_are_listed_and_addressed_by_name(client, three_frames):
+    three_frames.devices[0]["name"] = "Hallway frame"
+
+    frames = (await call(client, "list_frames"))["frames"]
+    assert (frames[0]["name"], frames[0]["device_id"]) == ("Hallway frame", "frame-1")
+    assert frames[1]["name"] == "frame-2"
+
+    report = await call(client, "pin_frames", frames=["hallway frame"])
+    assert report["results"][0]["frame"] == "Hallway frame"
+    assert three_frames.devices[0]["is_pinned"] is True
+
+
+async def test_rename_frame_sets_and_clears(client, three_frames):
+    result = await call(client, "rename_frame", frame="frame 2", name="Fridge")
+    assert result["detail"] == "renamed to 'Fridge'"
+    assert three_frames.devices[1]["name"] == "Fridge"
+
+    result = await call(client, "rename_frame", frame="fridge", name=None)
+    assert result["detail"] == "name removed; shown as frame-2"
+    assert three_frames.devices[1]["name"] is None
+
+
+async def test_rename_frame_reports_a_taken_name(client, three_frames):
+    error = await call_error(client, "rename_frame", frame="frame 2", name="frame-1")
+
+    assert "already used by device frame-1" in error
+    assert three_frames.devices[1]["name"] is None
+
+
+async def test_rename_frame_refuses_a_whole_room(client, three_frames):
+    error = await call_error(client, "rename_frame", frame="kitchen", name="Fridge")
+
+    assert "one at a time" in error
+    assert three_frames.mutations() == []

@@ -46,6 +46,7 @@ def make_device(device_id: str, room: str | None = None, **overrides: Any) -> di
     device = {
         "id": str(uuid4()),
         "device_id": device_id,
+        "name": None,
         "room": room,
         "device_profile_id": str(uuid4()),
         "display_orientation": "landscape",
@@ -109,6 +110,19 @@ class FakeAPI:
                     return httpx2.Response(404, json={"detail": "Device not found"})
                 if method == "PATCH":
                     body = json.loads(request.content)
+                    if body.get("clear_name"):
+                        device["name"] = None
+                    elif body.get("name") is not None:
+                        taken = [
+                            d
+                            for d in self.devices
+                            if d is not device
+                            and body["name"].casefold() in {(d["name"] or "").casefold(), d["device_id"]}
+                        ]
+                        if taken:
+                            detail = f"'{body['name']}' is already used by device {taken[0]['device_id']}"
+                            return httpx2.Response(409, json={"detail": detail})
+                        device["name"] = body["name"]
                     if "is_pinned" in body:
                         device["is_pinned"] = body["is_pinned"]
                     if body.get("clear_refresh_interval"):

@@ -93,7 +93,7 @@ async def upcoming(
         ScheduleUpcomingEntry(
             kind="device",
             id=d.id,
-            name=d.device_id,
+            name=d.name or d.device_id,
             scheduled_next_at=d.scheduled_next_at,
             refresh_interval_seconds=d.refresh_interval_seconds,
             effective_interval_seconds=d.refresh_interval_seconds or default_seconds,

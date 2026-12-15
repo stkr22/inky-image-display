@@ -30,8 +30,9 @@ if TYPE_CHECKING:
 
 INSTRUCTIONS = """\
 Controls Inky e-ink picture frames. Frames are addressed by name: pass the
-names the user used ("frame 3", "kitchen") — matching ignores case, spaces
-and punctuation, and a room name selects every frame in that room. Pass
+names the user used ("frame 3", "hallway", "kitchen") — a frame's friendly
+name and its device id both work, matching ignores case, spaces and
+punctuation, and a room name selects every frame in that room. Pass
 "all" for every frame. Expand ranges yourself ("frames 1-3" -> ["1","2","3"]).
 Call list_frames when unsure which frames exist.
 
@@ -85,7 +86,8 @@ class Picture(PictureSummary):
 class FrameSummary(BaseModel):
     """A frame's state at a glance."""
 
-    name: str = Field(description="The frame's device id — the exact name to use in other tools")
+    name: str = Field(description="What to call the frame: its friendly name, or its device id when unnamed")
+    device_id: str = Field(description="Technical id; also accepted as a frame name")
     room: str | None
     online: bool
     pinned: bool
@@ -166,6 +168,10 @@ def _explain(error: APIError) -> str:
     return error.detail
 
 
+def _display_name(device: DeviceResponse) -> str:
+    return device.name or device.device_id
+
+
 def _report(verb: str, results: list[FrameActionResult]) -> ActionReport:
     done = sum(r.ok for r in results)
     return ActionReport(summary=f"{verb} {done} of {len(results)} frame(s)", results=results)
@@ -197,7 +203,8 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
     def summarize(device: DeviceResponse, grids: dict[UUID, str]) -> dict:
         current = device.current_image
         return {
-            "name": device.device_id,
+            "name": _display_name(device),
+            "device_id": device.device_id,
             "room": device.room,
             "online": device.is_online,
             "pinned": device.is_pinned,
@@ -233,7 +240,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
             try:
                 results.append(await action(device))
             except APIError as exc:
-                results.append(FrameActionResult(frame=device.device_id, ok=False, detail=_explain(exc)))
+                results.append(FrameActionResult(frame=_display_name(device), ok=False, detail=_explain(exc)))
         return results
 
     @server.tool(annotations=_READ_ONLY)
@@ -263,7 +270,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
                     current = await picture(device.current_image_id)
                 except APIError as exc:
                     if exc.status_code != 404:  # noqa: PLR2004 -- 404: picture deleted since
-                        raise ToolError(f"Could not load picture of {device.device_id}: {exc.detail}") from exc
+                        raise ToolError(f"Could not load picture of {_display_name(device)}: {exc.detail}") from exc
             details.append(FrameDetails(**summarize(device, grids), picture=current))
         return FrameDetailsList(frames=details)
 
@@ -302,7 +309,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
         async def advance(device: DeviceResponse) -> FrameActionResult:
             shown = await api.next_image(device.device_id)
             return FrameActionResult(
-                frame=device.device_id,
+                frame=_display_name(device),
                 ok=True,
                 detail="now showing the next picture",
                 picture=PictureRef(id=shown.image_id, title=shown.title),
@@ -330,7 +337,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
             if pin and not device.is_pinned:
                 await api.update_device(device.device_id, {"is_pinned": True})
                 detail += " (pinned)"
-            return FrameActionResult(frame=device.device_id, ok=True, detail=detail, picture=ref)
+            return FrameActionResult(frame=_display_name(device), ok=True, detail=detail, picture=ref)
 
         return _report("Updated", await for_each(devices, show))
 
@@ -341,7 +348,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
 
         async def clear(device: DeviceResponse) -> FrameActionResult:
             await api.clear(device.device_id)
-            return FrameActionResult(frame=device.device_id, ok=True, detail="cleared")
+            return FrameActionResult(frame=_display_name(device), ok=True, detail="cleared")
 
         return _report("Cleared", await for_each(devices, clear))
 
@@ -352,7 +359,7 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
             updated = await api.update_device(device.device_id, {"is_pinned": pinned})
             current = updated.current_image
             return FrameActionResult(
-                frame=device.device_id,
+                frame=_display_name(device),
                 ok=True,
                 detail="pinned" if pinned else "unpinned; rotation resumes",
                 picture=PictureRef(id=current.id, title=current.title) if current else None,
@@ -386,9 +393,30 @@ def build_server(api: InkyAPIClient) -> MCPServer:  # noqa: PLR0915 -- one closu
             updated = await api.update_device(device.device_id, patch)
             interval = updated.refresh_interval_seconds
             detail = f"rotates every {interval} s" if interval else "rotates on the global default"
-            return FrameActionResult(frame=device.device_id, ok=True, detail=detail)
+            return FrameActionResult(frame=_display_name(device), ok=True, detail=detail)
 
         return _report("Updated", await for_each(devices, update))
+
+    @server.tool(annotations=_ACTS_ON_FRAMES)
+    async def rename_frame(
+        frame: Annotated[str, Field(description="The frame to rename, by its current name, id or a unique match")],
+        name: Annotated[
+            str | None, Field(description="New friendly name; null removes it so the device id is shown again")
+        ],
+    ) -> FrameActionResult:
+        """Give one frame a friendly name (or remove it). Names are unique across frames."""
+        devices = await frames_for([frame])
+        if len(devices) != 1:
+            names = ", ".join(frame_label(d) for d in devices)
+            raise ToolError(f"'{frame}' matches several frames ({names}); rename them one at a time.")
+        device = devices[0]
+        patch = {"clear_name": True} if name is None else {"name": name}
+        try:
+            updated = await api.update_device(device.device_id, patch)
+        except APIError as exc:
+            raise ToolError(f"Could not rename {_display_name(device)}: {exc.detail}") from exc
+        detail = f"renamed to '{updated.name}'" if updated.name else f"name removed; shown as {updated.device_id}"
+        return FrameActionResult(frame=_display_name(updated), ok=True, detail=detail)
 
     @server.tool(annotations=_READ_ONLY)
     async def search_pictures(

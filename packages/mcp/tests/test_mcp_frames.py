@@ -6,8 +6,12 @@ from inky_image_display_shared.schemas.responses import DeviceResponse
 from mcp_fakes import make_device
 
 
-def _devices(*specs: tuple[str, str | None]) -> list[DeviceResponse]:
-    return [DeviceResponse.model_validate(make_device(device_id, room)) for device_id, room in specs]
+def _devices(*specs: tuple[str, str | None], names: dict[str, str] | None = None) -> list[DeviceResponse]:
+    names = names or {}
+    return [
+        DeviceResponse.model_validate(make_device(device_id, room, name=names.get(device_id)))
+        for device_id, room in specs
+    ]
 
 
 def _names(devices: list[DeviceResponse]) -> list[str]:
@@ -61,3 +65,36 @@ def test_one_bad_name_fails_the_whole_selection():
 def test_empty_selection_is_refused():
     with pytest.raises(FrameResolutionError):
         resolve_frames([], FRAMES)
+
+
+NAMED = _devices(
+    ("inky-a1b2", "Hallway"),
+    ("inky-c3d4", "Kitchen"),
+    ("inky-e5f6", None),
+    names={"inky-a1b2": "Frame 1", "inky-c3d4": "Fridge frame"},
+)
+
+
+@pytest.mark.parametrize(
+    ("selector", "expected"),
+    [("Frame 1", "inky-a1b2"), ("frame-1", "inky-a1b2"), ("1", "inky-a1b2"), ("fridge", "inky-c3d4")],
+)
+def test_friendly_names_resolve(selector, expected):
+    assert _names(resolve_frames([selector], NAMED)) == [expected]
+
+
+def test_device_id_still_works_when_a_name_is_set():
+    assert _names(resolve_frames(["inky-c3d4"], NAMED)) == ["inky-c3d4"]
+
+
+def test_name_colliding_with_another_id_is_ambiguous():
+    """Registration can bring in a panel whose id equals an existing name."""
+    devices = _devices(("inky-a1b2", None), ("frame-1", None), names={"inky-a1b2": "frame-1"})
+
+    with pytest.raises(FrameResolutionError, match="ambiguous"):
+        resolve_frames(["frame-1"], devices)
+
+
+def test_errors_label_frames_by_name_with_id_and_room():
+    with pytest.raises(FrameResolutionError, match=r"Frame 1 \(inky-a1b2, Hallway\)"):
+        resolve_frames(["garage"], NAMED)

@@ -17,6 +17,7 @@ import { api, errMessage } from '../lib/api'
 import { formatRelative, isHttpUrl } from '../lib/format'
 import { devicesQuery, gridsQuery, promptPresetsQuery } from '../lib/queries'
 import {
+  deviceName,
   MOTD_COMPOUND_PARTS,
   MOTD_PART_LABELS,
   MOTD_PARTS,
@@ -307,7 +308,7 @@ function JobConfig({ job, grids }: { job: DisplayJob; grids: Grid[] }) {
               <Switch
                 checked={participating}
                 onChange={(v) => toggleSlot(key, v)}
-                label={device?.device_id ?? placement.device_id.slice(0, 8)}
+                label={device ? deviceName(device) : placement.device_id.slice(0, 8)}
               />
               {device && (
                 <Badge tone={device.is_online ? 'ok' : 'muted'}>{device.is_online ? 'online' : 'offline'}</Badge>

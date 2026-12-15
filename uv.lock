@@ -769,7 +769,7 @@ requires-dist = [
 
 [[package]]
 name = "inky-image-display-controller"
-version = "4.7.1"
+version = "4.8.0"
 source = { editable = "packages/controller" }
 dependencies = [
     { name = "aiomqtt" },
@@ -882,7 +882,7 @@ requires-dist = [
 
 [[package]]
 name = "inky-image-display-workspace"
-version = "7.5.1"
+version = "7.6.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]

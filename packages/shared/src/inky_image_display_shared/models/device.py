@@ -14,6 +14,8 @@ class Device(SQLModel, table=True):
     Attributes:
         id: Unique identifier
         device_id: String device identifier (e.g. 'inky-kitchen')
+        name: Optional operator-chosen friendly name (e.g. 'Frame 3'), unique
+            ignoring case; ``device_id`` stays the technical key
         room: Room where device is located
         device_profile_id: FK to the device_profiles row that defines panel size/model
         display_orientation: Per-device orientation ('landscape' or 'portrait')
@@ -41,6 +43,13 @@ class Device(SQLModel, table=True):
 
     id: UUID = Field(default_factory=uuid4, primary_key=True)
     device_id: str = Field(unique=True, index=True, description="Device string identifier, e.g. 'inky-kitchen'")
+    # Friendly name set from the UI/API. Separate from device_id because that
+    # id lives in the controller's config and is the key every route and MQTT
+    # topic uses — renaming it would re-register the panel as a new device.
+    # The unique index is case-sensitive; the API additionally rejects names
+    # that differ only in case or that equal another device's id, so a name
+    # always resolves to exactly one frame.
+    name: str | None = Field(default=None, unique=True, index=True)
     room: str | None = Field(default=None)
     device_profile_id: UUID = Field(foreign_key="device_profiles.id")
     display_orientation: str = Field(default="landscape")

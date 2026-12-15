@@ -330,3 +330,62 @@ def test_registration_returns_plain_secrets_on_the_wire(client: TestClient, seed
     )
     assert response.status_code == 200
     assert response.json()["s3_secret_key"] == "reader-secret"
+
+
+class TestDeviceName:
+    """A friendly name, unique across names and ids so it always means one frame."""
+
+    @pytest.fixture
+    async def other_device(self, async_engine: AsyncEngine, seed_device: Device) -> Device:
+        device = Device(device_id="hall-panel", device_profile_id=seed_device.device_profile_id, last_seen=utcnow())
+        async with AsyncSession(async_engine) as session:
+            session.add(device)
+            await session.commit()
+            await session.refresh(device)
+        return device
+
+    def test_set_is_normalized_and_shown_in_schedule(self, client: TestClient, seed_device: Device) -> None:
+        response = client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "  Frame   3 "})
+
+        assert response.status_code == 200
+        assert response.json()["name"] == "Frame 3"
+        assert client.get("/api/devices").json()[0]["name"] == "Frame 3"
+        upcoming = client.get("/api/schedule/upcoming").json()
+        assert [e["name"] for e in upcoming if e["kind"] == "device"] == ["Frame 3"]
+
+    def test_clear(self, client: TestClient, seed_device: Device) -> None:
+        client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "Frame 3"})
+
+        response = client.patch(f"/api/devices/{seed_device.device_id}", json={"clear_name": True})
+
+        assert response.json()["name"] is None
+
+    def test_other_fields_leave_the_name_alone(self, client: TestClient, seed_device: Device) -> None:
+        client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "Frame 3"})
+
+        response = client.patch(f"/api/devices/{seed_device.device_id}", json={"is_pinned": True})
+
+        assert response.json()["name"] == "Frame 3"
+
+    def test_renaming_to_its_own_name_or_id_is_allowed(self, client: TestClient, seed_device: Device) -> None:
+        client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "Frame 3"})
+
+        assert client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "frame 3"}).status_code == 200
+        assert client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "Test-Display"}).status_code == 200
+
+    @pytest.mark.parametrize("taken", ["FRAME 3", "Hall-Panel"])
+    def test_name_used_by_another_device_is_rejected(
+        self, client: TestClient, seed_device: Device, other_device: Device, taken: str
+    ) -> None:
+        client.patch(f"/api/devices/{other_device.device_id}", json={"name": "Frame 3"})
+
+        response = client.patch(f"/api/devices/{seed_device.device_id}", json={"name": taken})
+
+        assert response.status_code == 409
+        assert "hall-panel" in response.json()["detail"]
+
+    @pytest.mark.parametrize("bad", ["   ", "x" * 65])
+    def test_blank_or_long_name_is_invalid(self, client: TestClient, seed_device: Device, bad: str) -> None:
+        response = client.patch(f"/api/devices/{seed_device.device_id}", json={"name": bad})
+
+        assert response.status_code == 422
