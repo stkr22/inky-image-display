@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.7.0](https://github.com/stkr22/inky-image-display/compare/v7.6.0...v7.7.0) (2026-12-15)
+
+
+### Features
+
+* let operators give frames a friendly name ([b800ce1](https://github.com/stkr22/inky-image-display/commit/b800ce11cf9b1a9d7015ce32e785d83b4fe95b8f))
+* MCP server for agent frame control, plus friendly device names ([5952e05](https://github.com/stkr22/inky-image-display/commit/5952e0598fbfa49f2506ce162472dd5fafbcecb4))
+* **mcp:** add MCP server so agents can control frames by name ([1311319](https://github.com/stkr22/inky-image-display/commit/131131973846b1f485f5b703f6ecb7110b8c4fc6))
+
 ## [7.6.0](https://github.com/stkr22/inky-image-display/compare/v7.5.1...v7.6.0) (2026-12-15)
 
 
