@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.6.0](https://github.com/stkr22/inky-image-display/compare/v7.5.1...v7.6.0) (2026-12-15)
+
+
+### Features
+
+* **web:** apply design review UX fixes ([afe184a](https://github.com/stkr22/inky-image-display/commit/afe184a8bebb6f6603a45d477ed88920297a2191))
+* **web:** apply design review UX fixes ([b0a7ab1](https://github.com/stkr22/inky-image-display/commit/b0a7ab13ad26c8258cc35961d445d937a956efc9))
+
 ## [7.5.1](https://github.com/stkr22/inky-image-display/compare/v7.5.0...v7.5.1) (2026-11-12)
 
 
