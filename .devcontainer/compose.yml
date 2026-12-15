@@ -1,3 +1,9 @@
+# podman-compose puts all services in one pod by default, which conflicts with
+# `userns_mode: keep-id` on the dev service ("--userns and --pod cannot be set
+# together"). Services still reach each other by name via the compose network.
+x-podman:
+  in_pod: false
+
 services:
   # Development container service
   dev:
@@ -53,7 +59,15 @@ services:
   mosquitto:
     image: docker.io/eclipse-mosquitto:2.0.22
     container_name: inky-image-display-mosquitto
-    command: ["mosquitto", "-c", "/mosquitto/config/mosquitto.conf"]
+    # Ubuntu ships an AppArmor profile "mosquitto" attached to the path
+    # /usr/sbin/mosquitto. AppArmor matches by path, so it also confines the
+    # broker inside this container and denies reading /mosquitto/config
+    # ("Unable to open config file"). Running a copy of the binary from a
+    # different path avoids the host profile. This also bypasses the image's
+    # docker-entrypoint.sh, whose chown fails on the read-only mount below.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - cp /usr/sbin/mosquitto /usr/local/bin/mosquitto-dev && exec /usr/local/bin/mosquitto-dev -c /mosquitto/config/mosquitto.conf
     volumes:
       - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
     networks:
