@@ -8,7 +8,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { api, errMessage } from '../lib/api'
 import { formatDatetime } from '../lib/format'
-import { Button, SelectField, TextField } from './fields'
+import { Button, SelectField, TextField, TimezoneField } from './fields'
 
 export interface ScheduleValue {
   cron: string | null
@@ -191,7 +191,7 @@ export function ScheduleEditor({
           />
         )}
         {value.cron != null && (
-          <TextField
+          <TimezoneField
             label="Timezone"
             value={value.timezone}
             onChange={(tz) => onChange({ ...value, timezone: tz })}

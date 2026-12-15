@@ -1,27 +1,28 @@
-// Unified display page: upcoming schedule queue, device wall, grids list.
-// The schedule auto-refreshes every 15s to match the rotation loop's tick.
+// Unified display page: device wall first (what operators come here to act
+// on), then grids, then the upcoming schedule queue. The schedule
+// auto-refreshes every 15s to match the rotation loop's tick.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
-import { Button, Icon, IntervalInputs, Switch, TextField, totalSeconds } from '../components/fields'
+import { Button, HelpTip, Icon, IntervalInputs, Switch, TextField, totalSeconds } from '../components/fields'
 import { GridLayoutEditor, type LayoutRows } from '../components/GridLayoutEditor'
 import { useNotify } from '../components/Toast'
-import { Badge, EmptyNote, LoadError, PageHeader, Spinner } from '../components/ui'
+import { Badge, EmptyState, LoadError, MediaImg, PageHeader, Spinner } from '../components/ui'
 import { api, DeviceNotConnectedError, errMessage } from '../lib/api'
-import { formatDatetime, formatIntervalSeconds, formatRelative, splitHoursMinutes } from '../lib/format'
+import { formatDatetime, formatIntervalSeconds, formatRelative, isOverdue, splitHoursMinutes } from '../lib/format'
 import { imageTitle, mediaUrl, type Device, type DeviceProfile, type Grid, type ScheduleEntry } from '../lib/types'
 import { deviceProfilesQuery, devicesQuery, gridsQuery } from '../lib/queries'
 
 export function Displays() {
   return (
     <>
-      <ScheduleSection />
-      <div style={{ height: 32 }} />
       <DevicesSection />
       <div style={{ height: 32 }} />
       <GridsSection />
+      <div style={{ height: 32 }} />
+      <ScheduleSection />
     </>
   )
 }
@@ -40,7 +41,7 @@ function ScheduleSection() {
       <PageHeader
         eyebrow="Upcoming"
         title="Schedule"
-        documentTitle="Displays"
+        documentTitle={false}
         actions={
           <Button flat round icon="refresh" title="Refresh" onClick={() => refetch()} />
         }
@@ -50,7 +51,7 @@ function ScheduleSection() {
       </span>
       {isPending && <Spinner />}
       {isError && <LoadError what="the schedule" error={error} onRetry={() => refetch()} />}
-      {entries?.length === 0 && <EmptyNote>Nothing scheduled yet.</EmptyNote>}
+      {entries?.length === 0 && <EmptyState icon="event_busy" title="Nothing scheduled yet" />}
       <div className="col w-full gap-2">
         {entries?.map((entry, index) => <ScheduleRow key={`${entry.kind}-${entry.id}`} position={index + 1} entry={entry} />)}
       </div>
@@ -60,26 +61,17 @@ function ScheduleSection() {
 
 function ScheduleRow({ position, entry }: { position: number; entry: ScheduleEntry }) {
   const target = entry.kind === 'grid' ? `/grids/${entry.id}` : '/displays'
+  const overdue = isOverdue(entry.scheduled_next_at)
   return (
-    <Link
-      to={target}
-      className="w-full"
-      style={{
-        padding: '14px 16px',
-        background: 'var(--ink-surface)',
-        border: '1px solid var(--ink-border)',
-        borderRadius: 14,
-        display: 'flex',
-        gap: 16,
-        alignItems: 'center',
-      }}
-    >
-      <span className="ink-numeric" style={{ minWidth: 32, opacity: 0.6 }}>
+    <Link to={target} className="ink-row-link">
+      <span className="ink-numeric ink-hide-narrow" style={{ minWidth: 32, opacity: 0.6 }}>
         #{position}
       </span>
       <Icon name={entry.kind === 'device' ? 'devices' : 'grid_view'} style={{ opacity: 0.7 }} />
+      {/* Names wrap instead of truncating: on phones the timestamp column
+          used to squeeze every device name down to "inky-…". */}
       <div className="col gap-0 flex-1">
-        <span className="ink-body truncate">{entry.name}</span>
+        <span className="ink-body break-words">{entry.name}</span>
         <span className="ink-small">
           {entry.kind}
           {entry.effective_interval_seconds != null
@@ -87,11 +79,19 @@ function ScheduleRow({ position, entry }: { position: number; entry: ScheduleEnt
             : ' · daily display'}
         </span>
       </div>
-      <div className="col gap-0 items-end">
-        <span className="ink-body" style={{ fontWeight: 500 }}>
-          {formatRelative(entry.scheduled_next_at)}
+      <div className="col gap-1 items-end" style={{ flexShrink: 0 }}>
+        {overdue ? (
+          <span title={`Was due ${formatDatetime(entry.scheduled_next_at)}`}>
+            <Badge tone="warn">Overdue</Badge>
+          </span>
+        ) : (
+          <span className="ink-body" style={{ fontWeight: 500 }}>
+            {formatRelative(entry.scheduled_next_at)}
+          </span>
+        )}
+        <span className="ink-small ink-hide-narrow">
+          {overdue ? `due ${formatRelative(entry.scheduled_next_at)}` : formatDatetime(entry.scheduled_next_at)}
         </span>
-        <span className="ink-small">{formatDatetime(entry.scheduled_next_at)}</span>
       </div>
     </Link>
   )
@@ -102,33 +102,59 @@ function ScheduleRow({ position, entry }: { position: number; entry: ScheduleEnt
 function DevicesSection() {
   const { data: devices, refetch, isPending, isError, error } = useQuery(devicesQuery)
   const { data: profiles } = useQuery(deviceProfilesQuery)
+  const { data: settings } = useQuery({ queryKey: ['app-settings'], queryFn: api.getAppSettings })
   const profileById = new Map((profiles ?? []).map((p) => [p.id, p]))
+  const online = devices?.filter((d) => d.is_online).length ?? 0
 
   return (
     <section className="col w-full gap-3">
       <PageHeader
         eyebrow="Wall"
         title="Devices"
-        documentTitle={false}
+        documentTitle="Displays"
         actions={<Button flat round icon="refresh" title="Refresh" onClick={() => refetch()} />}
       />
       {isPending && <Spinner />}
       {isError && <LoadError what="devices" error={error} onRetry={() => refetch()} />}
-      {devices?.length === 0 && <EmptyNote>No devices registered yet.</EmptyNote>}
-      {devices?.map((device) => (
-        <DeviceCard key={device.id} device={device} profile={profileById.get(device.device_profile_id)} />
-      ))}
       {devices && devices.length > 0 && (
-        <span className="ink-small" style={{ opacity: 0.7 }}>
-          Note: if a 13.3″ panel updates only one half of the screen, that is a panel/ribbon hardware fault the
-          controller cannot detect — it will still report the refresh as successful (see docs/refresh-issues.md).
+        <span className="ink-small">
+          {online} of {devices.length} online
         </span>
       )}
+      {devices?.length === 0 && (
+        <EmptyState
+          icon="devices"
+          title="No devices registered yet"
+          hint="Start a controller on a Raspberry Pi — it registers itself here on first connect."
+        />
+      )}
+      {devices?.map((device) => (
+        <DeviceCard
+          key={device.id}
+          device={device}
+          profile={profileById.get(device.device_profile_id)}
+          defaultRefreshSeconds={settings?.default_refresh_seconds}
+        />
+      ))}
     </section>
   )
 }
 
-function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfile | undefined }) {
+// Only the 13.3" panel has the split-ribbon fault, so the hint sits on those
+// cards instead of in a page footnote every operator has to read.
+const HALF_SCREEN_FAULT_HINT =
+  'If this panel updates only one half of the screen, that is a panel/ribbon hardware fault the controller cannot ' +
+  'detect — it will still report the refresh as successful (see docs/refresh-issues.md).'
+
+function DeviceCard({
+  device,
+  profile,
+  defaultRefreshSeconds,
+}: {
+  device: Device
+  profile: DeviceProfile | undefined
+  defaultRefreshSeconds: number | undefined
+}) {
   const notify = useNotify()
   const queryClient = useQueryClient()
   const [confirmClear, setConfirmClear] = useState(false)
@@ -189,6 +215,14 @@ function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfil
   }
 
   const profileSummary = profile ? `${profile.name} (${profile.width}x${profile.height})` : '(unknown profile)'
+  const isLargePanel = profile?.name.includes('13.3') ?? false
+  const nextOverdue = isOverdue(device.scheduled_next_at)
+  const refreshLabel =
+    device.refresh_interval_seconds != null
+      ? formatIntervalSeconds(device.refresh_interval_seconds)
+      : defaultRefreshSeconds != null
+        ? `${formatIntervalSeconds(defaultRefreshSeconds)} (default)`
+        : 'the default interval'
 
   return (
     <div className="ink-card" style={{ padding: 20, borderRadius: 20, gap: 16 }}>
@@ -196,7 +230,13 @@ function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfil
         <div className="col gap-2 ink-device-summary-media">
           {currentImage ? (
             <>
-              <img className="ink-device-image" style={{ borderRadius: 10 }} src={mediaUrl(currentImage.storage_path, 480)} loading="lazy" alt={imageTitle(currentImage)} />
+              <MediaImg
+                className="ink-device-image"
+                style={{ borderRadius: 10 }}
+                src={mediaUrl(currentImage.storage_path, 480)}
+                loading="lazy"
+                alt={imageTitle(currentImage)}
+              />
               <span className="ink-small truncate">{imageTitle(currentImage)}</span>
             </>
           ) : (
@@ -208,7 +248,7 @@ function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfil
         <div className="col gap-2 ink-device-summary-info">
           <div className="row items-center gap-3 wrap">
             <h3 className="ink-h3 break-words">{device.device_id}</h3>
-            <Badge tone={device.is_online ? 'ok' : 'muted'}>
+            <Badge tone={device.is_online ? 'ok' : 'warn'}>
               {device.is_online ? 'Online' : `Offline since ${formatDatetime(device.last_seen)}`}
             </Badge>
             {/* A failed refresh is invisible from the online flag alone — a
@@ -236,16 +276,30 @@ function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfil
           <span className="ink-small break-words">{device.room || '(no room)'}</span>
           <span className="ink-small break-words">
             {profileSummary} · {device.display_orientation}
+            {isLargePanel && <HelpTip text={HALF_SCREEN_FAULT_HINT} />}
           </span>
           <span className="ink-small break-words">Displayed since {formatDatetime(device.displayed_since)}</span>
-          <span className="ink-small break-words">
-            Next scheduled {formatDatetime(device.scheduled_next_at)} ({formatRelative(device.scheduled_next_at)})
-          </span>
-          <span className="ink-small break-words">Refresh every {formatIntervalSeconds(device.refresh_interval_seconds)}</span>
+          {nextOverdue ? (
+            <span className="ink-small break-words" style={{ color: 'var(--ink-warn)' }}>
+              Refresh overdue — was due {formatRelative(device.scheduled_next_at)}
+              {device.is_online ? '' : '; it runs once the device reconnects'}
+            </span>
+          ) : (
+            <span className="ink-small break-words">
+              Next refresh {formatRelative(device.scheduled_next_at)} ({formatDatetime(device.scheduled_next_at)})
+            </span>
+          )}
+          <span className="ink-small break-words">Refreshes every {refreshLabel}</span>
         </div>
       </div>
       <div className="row w-full gap-2 wrap" style={{ borderTop: '1px solid var(--ink-border)', paddingTop: 14 }}>
-        <Button primary icon="skip_next" disabled={!device.is_online || device.is_pinned} onClick={doNext}>
+        <Button
+          primary
+          icon="skip_next"
+          disabled={!device.is_online || device.is_pinned}
+          title={!device.is_online ? 'Device is offline' : device.is_pinned ? 'Unpin to rotate' : 'Show the next image now'}
+          onClick={doNext}
+        >
           Next
         </Button>
         {/* Pinning is a hold on rotation, not a device command, so it works
@@ -263,9 +317,24 @@ function DeviceCard({ device, profile }: { device: Device; profile: DeviceProfil
         <Button flat icon="schedule" onClick={() => setScheduleOpen(true)}>
           Schedule
         </Button>
-        <Button flat danger icon="clear" disabled={!device.is_online} onClick={() => setConfirmClear(true)}>
+        <Button
+          flat
+          danger
+          icon="clear"
+          disabled={!device.is_online}
+          title={device.is_online ? 'Blank the panel' : 'Device is offline'}
+          onClick={() => setConfirmClear(true)}
+        >
           Clear
         </Button>
+        {/* Disabled buttons don't explain themselves (and browsers often
+            suppress their tooltips), so say why in plain text. */}
+        {(!device.is_online || device.is_pinned) && (
+          <span className="ink-disabled-reason" style={{ marginLeft: 'auto' }}>
+            <Icon name="info" />
+            {!device.is_online ? 'Offline — Next and Clear need a connected device.' : 'Pinned — unpin to resume rotation.'}
+          </span>
+        )}
       </div>
 
       <ConfirmDialog
@@ -360,14 +429,22 @@ function GridsSection() {
         documentTitle={false}
         actions={
           <>
-            <Button primary icon="add" title="Create grid" onClick={() => setCreateOpen(true)} />
+            <Button primary icon="add" onClick={() => setCreateOpen(true)}>
+              New grid
+            </Button>
             <Button flat round icon="refresh" title="Refresh" onClick={() => refetch()} />
           </>
         }
       />
       {isPending && <Spinner />}
       {isError && <LoadError what="grids" error={error} onRetry={() => refetch()} />}
-      {grids?.length === 0 && <EmptyNote>No grids yet — create one to start.</EmptyNote>}
+      {grids?.length === 0 && (
+        <EmptyState
+          icon="grid_view"
+          title="No grids yet"
+          hint="Combine several panels into one canvas to show a single image across them."
+        />
+      )}
       {grids?.map((grid) => <GridRow key={grid.id} grid={grid} />)}
       {createOpen && (
         <CreateGridDialog
@@ -381,17 +458,7 @@ function GridsSection() {
 
 function GridRow({ grid }: { grid: Grid }) {
   return (
-    <Link
-      to={`/grids/${grid.id}`}
-      className="w-full row items-center justify-between"
-      style={{
-        padding: 20,
-        background: 'var(--ink-surface)',
-        border: '1px solid var(--ink-border)',
-        borderRadius: 20,
-        boxShadow: '0 1px 2px rgba(11,18,32,0.04)',
-      }}
-    >
+    <Link to={`/grids/${grid.id}`} className="ink-row-link justify-between" style={{ padding: 20, borderRadius: 20 }}>
       <div className="col gap-0">
         <h3 className="ink-h3">{grid.name}</h3>
         <span className="ink-small">

@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../lib/api'
 import { imageTitle, mediaUrl, type Device, type Image } from '../lib/types'
 import { Icon } from '../components/fields'
-import { Badge, BentoGrid, DocumentTitle, Stat, Tile } from '../components/ui'
+import { Badge, BentoGrid, DocumentTitle, MediaImg, Stat, Tile } from '../components/ui'
 import { devicesQuery } from '../lib/queries'
 
 export function Landing() {
@@ -17,9 +17,13 @@ export function Landing() {
       <Hero />
       <HealthAlerts />
       <BentoGrid>
-        <ImagesTile />
+        {/* Stat tiles stack in their own column so they keep their natural
+            height instead of each stretching to half the Devices tile. */}
+        <div className="col-span-4 col gap-4" style={{ minWidth: 0 }}>
+          <ImagesTile />
+          <JobsTile />
+        </div>
         <DevicesTile />
-        <JobsTile />
         <RecentActivityTile />
         <QuickActionsTile />
       </BentoGrid>
@@ -89,7 +93,7 @@ function ImagesTile() {
   const manual = stats?.by_source['manual'] ?? 0
   const immich = stats?.by_source['immich'] ?? 0
   return (
-    <Tile span="col-span-4" to="/images">
+    <Tile span="" to="/images">
       <Stat label="Images" value={stats?.total ?? 0} hint={`${manual} manual · ${immich} immich`} />
     </Tile>
   )
@@ -101,8 +105,12 @@ function JobsTile() {
   const total = (immich?.length ?? 0) + (gemini?.length ?? 0)
   const active = (immich?.filter((j) => j.is_active).length ?? 0) + (gemini?.filter((j) => j.is_active).length ?? 0)
   return (
-    <Tile span="col-span-4" to="/jobs">
-      <Stat label="Jobs" value={`${active}/${total}`} hint={`Immich ${immich?.length ?? 0} · Gemini ${gemini?.length ?? 0}`} />
+    <Tile span="" to="/jobs">
+      <Stat
+        label="Active jobs"
+        value={active}
+        hint={`${total} total · Immich ${immich?.length ?? 0} · Gemini ${gemini?.length ?? 0}`}
+      />
     </Tile>
   )
 }
@@ -111,7 +119,7 @@ function DevicesTile() {
   const { data: devices } = useQuery(devicesQuery)
   const online = devices?.filter((d) => d.is_online).length ?? 0
   return (
-    <Tile span="col-span-8" rowSpan="row-span-2">
+    <Tile span="col-span-8">
       <div className="row w-full items-baseline justify-between">
         <div className="col gap-0">
           <span className="ink-eyebrow">Wall</span>
@@ -137,7 +145,7 @@ function MiniDevice({ device }: { device: Device }) {
   return (
     <Link to="/displays" className="ink-device-card">
       {image ? (
-        <img className="ink-device-image" src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
+        <MediaImg className="ink-device-image" src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
       ) : (
         <div className="ink-device-image-empty">
           <span className="ink-small">—</span>
@@ -145,8 +153,11 @@ function MiniDevice({ device }: { device: Device }) {
       )}
       <div className="col gap-1" style={{ padding: 12 }}>
         <div className="row items-center justify-between">
-          <span style={{ fontSize: 14, fontWeight: 500 }}>{device.device_id}</span>
-          <Badge tone={device.is_online ? 'ok' : 'muted'} />
+          <span className="truncate" style={{ fontSize: 14, fontWeight: 500 }}>
+            {device.device_id}
+          </span>
+          {/* Labelled: a bare grey dot read as "neutral", not "offline". */}
+          <Badge tone={device.is_online ? 'ok' : 'warn'}>{device.is_online ? 'Online' : 'Offline'}</Badge>
         </div>
         <span className="ink-small truncate">{device.room || '—'}</span>
       </div>
@@ -189,7 +200,7 @@ function RecentActivityTile() {
 function Thumb({ image }: { image: Image }) {
   return (
     <Link to={`/images/${image.id}`} className="ink-thumb">
-      <img src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
+      <MediaImg src={mediaUrl(image.storage_path, 480)} loading="lazy" alt={imageTitle(image)} />
       <span className="ink-thumb-caption">{imageTitle(image)}</span>
     </Link>
   )

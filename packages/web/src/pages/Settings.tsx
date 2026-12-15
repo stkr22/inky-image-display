@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { Button, IntervalInputs, Switch, TextField, totalSeconds } from '../components/fields'
+import { Button, IntervalInputs, Switch, TextField, TimezoneField, totalSeconds } from '../components/fields'
 import { useNotify } from '../components/Toast'
 import { ErrorNote, PageHeader, Spinner } from '../components/ui'
 import { api, errMessage } from '../lib/api'
@@ -46,6 +46,8 @@ export function Settings() {
     queryClient.invalidateQueries({ queryKey: ['app-settings'] })
   }
 
+  const intervalDirty = settings != null && totalSeconds(hours, minutes) !== settings.default_refresh_seconds
+
   if (isPending) return <Spinner />
   if (error) return <ErrorNote>Failed to load settings.</ErrorNote>
 
@@ -57,14 +59,17 @@ export function Settings() {
         slot.
       </span>
 
-      <div className="ink-card" style={{ maxWidth: 480, padding: 20 }}>
+      <div className="ink-settings-grid">
+      <div className="ink-card" style={{ padding: 20 }}>
         <h3 className="ink-h3">Default refresh interval</h3>
         <span className="ink-small">
           Used for devices and grids that have 'Use default interval' enabled. Range: 1 minute to 1 week.
         </span>
         <IntervalInputs hours={hours} minutes={minutes} onHours={setHours} onMinutes={setMinutes} />
         <div className="row w-full justify-end">
-          <Button primary icon="save" onClick={save}>
+          {/* Only enabled with an unsaved change, so the button doubles as the
+              "you have edits" signal on a page of independent cards. */}
+          <Button primary icon="save" onClick={save} disabled={!intervalDirty}>
             Save
           </Button>
         </div>
@@ -75,6 +80,7 @@ export function Settings() {
       {settings && <StaggerRotationCard settings={settings} />}
 
       <GuestAccessCard />
+      </div>
     </>
   )
 }
@@ -90,6 +96,12 @@ function QuietHoursCard({ settings }: { settings: AppSettings }) {
   const [end, setEnd] = useState(settings.quiet_hours.end)
   const [timezone, setTimezone] = useState(settings.quiet_hours.timezone)
   const [saving, setSaving] = useState(false)
+
+  const dirty =
+    enabled !== settings.quiet_hours.enabled ||
+    start !== settings.quiet_hours.start ||
+    end !== settings.quiet_hours.end ||
+    timezone !== settings.quiet_hours.timezone
 
   const save = async () => {
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end)) {
@@ -109,7 +121,7 @@ function QuietHoursCard({ settings }: { settings: AppSettings }) {
   }
 
   return (
-    <div className="ink-card" style={{ maxWidth: 480, padding: 20 }}>
+    <div className="ink-card" style={{ padding: 20 }}>
       <h3 className="ink-h3">Quiet hours</h3>
       <span className="ink-small">
         Pause automatic rotation during a daily window (e.g. overnight) so panels don't flash while you sleep. A
@@ -118,12 +130,14 @@ function QuietHoursCard({ settings }: { settings: AppSettings }) {
       </span>
       <Switch label="Enable quiet hours" checked={enabled} onChange={setEnabled} />
       <div className="row w-full gap-2">
-        <TextField label="From (HH:MM)" value={start} onChange={setStart} disabled={!enabled} />
-        <TextField label="Until (HH:MM)" value={end} onChange={setEnd} disabled={!enabled} />
+        {/* Native time inputs always yield 24-hour HH:MM values, matching
+            what the API stores, whatever clock format the browser displays. */}
+        <TextField type="time" label="From" value={start} onChange={setStart} disabled={!enabled} className="flex-1" />
+        <TextField type="time" label="Until" value={end} onChange={setEnd} disabled={!enabled} className="flex-1" />
       </div>
-      <TextField label="Timezone (IANA)" value={timezone} onChange={setTimezone} disabled={!enabled} />
+      <TimezoneField label="Timezone" value={timezone} onChange={setTimezone} disabled={!enabled} placeholder="Europe/Berlin" />
       <div className="row w-full justify-end">
-        <Button primary icon="save" onClick={save} disabled={saving}>
+        <Button primary icon="save" onClick={save} disabled={saving || !dirty}>
           Save
         </Button>
       </div>
@@ -140,13 +154,17 @@ function StaggerRotationCard({ settings }: { settings: AppSettings }) {
   const [enabled, setEnabled] = useState(settings.stagger_rotation)
   const [saving, setSaving] = useState(false)
 
-  const save = async () => {
+  // A lone toggle saves on change — a separate Save button for one switch
+  // was easy to miss and left the switch showing an unsaved state.
+  const toggle = async (next: boolean) => {
+    setEnabled(next)
     setSaving(true)
     try {
-      await api.updateAppSettings({ stagger_rotation: enabled })
-      notify('Staggered rotation updated', 'positive')
+      await api.updateAppSettings({ stagger_rotation: next })
+      notify(next ? 'Staggered rotation enabled' : 'Staggered rotation disabled', 'positive')
       queryClient.invalidateQueries({ queryKey: ['app-settings'] })
     } catch (err) {
+      setEnabled(!next)
       notify(`Update failed: ${errMessage(err)}`, 'negative')
     } finally {
       setSaving(false)
@@ -154,19 +172,14 @@ function StaggerRotationCard({ settings }: { settings: AppSettings }) {
   }
 
   return (
-    <div className="ink-card" style={{ maxWidth: 480, padding: 20 }}>
+    <div className="ink-card" style={{ padding: 20 }}>
       <h3 className="ink-h3">Staggered rotation</h3>
       <span className="ink-small">
         When panels rotate together — after a grid display ends or quiet hours lift — spread their next refreshes
         evenly across the refresh interval so they stop flashing at the same moment. Disable to let every panel keep
         its full interval instead.
       </span>
-      <Switch label="Stagger simultaneous refreshes" checked={enabled} onChange={setEnabled} />
-      <div className="row w-full justify-end">
-        <Button primary icon="save" onClick={save} disabled={saving}>
-          Save
-        </Button>
-      </div>
+      <Switch label="Stagger simultaneous refreshes" checked={enabled} onChange={toggle} disabled={saving} />
     </div>
   )
 }
@@ -201,7 +214,7 @@ function GuestAccessCard() {
   }
 
   return (
-    <div className="ink-card" style={{ maxWidth: 480, padding: 20 }}>
+    <div className="ink-card" style={{ padding: 20 }}>
       <h3 className="ink-h3">Guest access</h3>
       <span className="ink-small">
         Create a short-lived invite link for visitors. Anyone opening it can browse images and generate new ones, but

@@ -37,11 +37,11 @@ test('guest invite link mints a restricted session', async ({ page, browser, req
   const guestProblems = collectProblems(guestPage)
   await guestPage.goto('/genai', { waitUntil: 'networkidle' })
   await expect(guestPage.getByRole('heading', { name: 'Generate an image' })).toBeVisible()
-  await expect(guestPage.getByRole('button', { name: 'Prompt library' })).toHaveCount(0)
+  await expect(guestPage.getByRole('tab', { name: 'Prompt library' })).toHaveCount(0)
   await guestPage.goto('/images', { waitUntil: 'networkidle' })
   await expect(guestPage.getByRole('heading', { name: 'Images' })).toBeVisible()
   await expect(guestPage.getByRole('button', { name: 'Select' })).toHaveCount(0)
-  await expect(guestPage.getByTitle('Upload image')).toHaveCount(0)
+  await expect(guestPage.getByRole('button', { name: 'Upload', exact: true })).toHaveCount(0)
   // Seed our own image rather than clicking whatever the gallery shows first,
   // so the detail-page check never depends on (or races) other specs' data.
   const created = await request.post('/api/images', {

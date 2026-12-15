@@ -7,12 +7,12 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Button, SelectField, Switch, TextArea, TextField } from '../components/fields'
 import { ScheduleEditor, type ScheduleValue } from '../components/ScheduleEditor'
 import { GridMiniPreview } from '../components/GridMiniPreview'
 import { useNotify } from '../components/Toast'
-import { Badge, EmptyNote, ErrorNote, LoadError, PageHeader, Spinner } from '../components/ui'
+import { BackLink, Badge, MediaImg, EmptyNote, ErrorNote, LoadError, PageHeader, Spinner } from '../components/ui'
 import { api, errMessage } from '../lib/api'
 import { formatRelative, isHttpUrl } from '../lib/format'
 import { devicesQuery, gridsQuery, promptPresetsQuery } from '../lib/queries'
@@ -52,11 +52,10 @@ export function DisplayJobForm() {
 
   return (
     <div className="col w-full gap-4">
-      <PageHeader eyebrow="Display job" title={job.name}>
-        <Link to="/jobs?tab=display" className="ink-small">
-          ← All jobs
-        </Link>
-      </PageHeader>
+      <div className="row w-full items-center gap-2">
+        <BackLink to="/jobs?tab=display" title="Back to jobs" />
+        <PageHeader eyebrow="Display job" title={job.name} />
+      </div>
       <JobActions job={job} />
       {/* Keyed on the id, not updated_at: "Run now" and saves bump
           updated_at, and remounting then discarded unsaved edits. */}
@@ -458,7 +457,7 @@ function GroupPreview({ group }: { group: ImageGroup }) {
         <div className="row gap-3 wrap">
           {group.images.map((image) => (
             <div key={image.id} className="col gap-1" style={{ maxWidth: 220 }}>
-              <img
+              <MediaImg
                 src={mediaUrl(image.storage_path, 480)}
                 alt={image.title ?? 'screen'}
                 style={{ width: '100%', borderRadius: 8, border: '1px solid var(--ink-border)' }}

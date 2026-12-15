@@ -8,7 +8,7 @@ import { ConfirmDialog, Dialog } from '../Dialog'
 import { Button, SelectField, TextField } from '../fields'
 import { GridMiniPreview } from '../GridMiniPreview'
 import { useNotify } from '../Toast'
-import { Badge, EmptyNote } from '../ui'
+import { Badge, EmptyNote, MediaImg } from '../ui'
 import { placementSlots } from './slots'
 
 // The one place listing every group: worker-generated ones are read-only
@@ -55,7 +55,7 @@ export function GroupsSection({
           style={{ borderTop: '1px solid var(--ink-border)', paddingTop: 8 }}
         >
           {group.images[0] && (
-            <img
+            <MediaImg
               src={mediaUrl(group.images[0].storage_path, 240)}
               alt=""
               style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 6 }}
@@ -174,7 +174,7 @@ function EditGroupDialog({ group, onClose, onSaved }: { group: ImageGroup; onClo
       {members.length === 0 && <EmptyNote>No images left — saving dissolves the membership.</EmptyNote>}
       {members.map((member, index) => (
         <div key={member.image.id} className="row w-full items-center gap-2">
-          <img
+          <MediaImg
             src={mediaUrl(member.image.storage_path, 240)}
             alt=""
             style={{ width: 56, height: 42, objectFit: 'cover', borderRadius: 6 }}

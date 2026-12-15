@@ -22,7 +22,7 @@ export function Icon({ name, style }: { name: string; style?: CSSProperties }) {
 
 // Small ⓘ next to a field label carrying a native tooltip. Reserved for
 // options whose practical effect isn't obvious from the label alone.
-function HelpTip({ text }: { text: string }) {
+export function HelpTip({ text }: { text: string }) {
   return (
     <span className="ink-help-tip" title={text} aria-label={text} role="note">
       <Icon name="help_outline" />
@@ -444,4 +444,28 @@ export function IntervalInputs({
 
 export function totalSeconds(hours: number | '', minutes: number | ''): number {
   return (Number(hours) || 0) * 3600 + (Number(minutes) || 0) * 60
+}
+
+// Zones the browser knows about, for type-ahead on free-text timezone fields
+// (a typo like "Europe/Berln" otherwise only surfaces as a save error).
+const TIMEZONES: string[] = (() => {
+  try {
+    return Intl.supportedValuesOf('timeZone')
+  } catch {
+    return []
+  }
+})()
+
+export function TimezoneField(props: Omit<TextFieldProps, 'list'>) {
+  const listId = useId()
+  return (
+    <>
+      <TextField autoComplete="off" spellCheck={false} {...props} list={listId} />
+      <datalist id={listId}>
+        {[...TIMEZONES, ...(TIMEZONES.includes('UTC') ? [] : ['UTC'])].map((zone) => (
+          <option key={zone} value={zone} />
+        ))}
+      </datalist>
+    </>
+  )
 }

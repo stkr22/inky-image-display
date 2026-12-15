@@ -143,16 +143,17 @@ function SyncJobFields({ job }: { job: SyncJob | undefined }) {
               value={strategy}
               onChange={setStrategy}
               options={[
-                { value: 'RANDOM', label: 'RANDOM' },
-                { value: 'SMART', label: 'SMART' },
+                { value: 'RANDOM', label: 'Random' },
+                { value: 'SMART', label: 'Smart search' },
               ]}
-              help="RANDOM draws a random sample from all photos matching the filters below. SMART ranks photos by how well they match the query text (semantic search)."
+              help="Random draws a random sample from all photos matching the filters below. Smart search ranks photos by how well they match the query text (semantic search)."
             />
             <TextField
-              label="Query (SMART only)"
+              label="Search query"
               value={query}
               onChange={setQuery}
               disabled={strategy !== 'SMART'}
+              placeholder={strategy === 'SMART' ? 'e.g. kids playing at the beach' : 'Only used by Smart search'}
               help="Plain-language description of what the photos should show, e.g. 'kids playing at the beach'. Immich's semantic search matches image content, not just titles or tags."
             />
           </div>
@@ -204,6 +205,7 @@ function SyncJobFields({ job }: { job: SyncJob | undefined }) {
             label="Random pick"
             checked={randomPick}
             onChange={setRandomPick}
+            disabled={strategy !== 'SMART'}
             help="SMART only: pick the images at random from the fetched search results instead of always taking the closest matches — adds variety between runs. RANDOM jobs are already random."
           />
         </div>

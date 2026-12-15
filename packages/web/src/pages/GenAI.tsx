@@ -4,12 +4,12 @@
 // image prompts are built from. Display jobs live on the Jobs page.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ConfirmDialog } from '../components/Dialog'
 import { Button, Expansion, SelectField, Switch, TextArea, TextField } from '../components/fields'
 import { useNotify } from '../components/Toast'
-import { Badge, DocumentTitle, EmptyNote } from '../components/ui'
+import { Badge, EmptyNote, PageHeader, Tabs } from '../components/ui'
 import { api, errMessage } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatRelative } from '../lib/format'
@@ -28,9 +28,28 @@ const SUBJECT_MAX_CHARS = 200
 const BLOCK_PREVIEW_CHARS = 80
 
 const GENAI_TABS = [
-  { key: 'images', label: 'Images', icon: 'auto_awesome' },
+  { key: 'images', label: 'Generate', icon: 'auto_awesome' },
   { key: 'prompts', label: 'Prompt library', icon: 'tune' },
 ] as const
+
+// The page header comes first and the tabs sit under it; the tab strip used
+// to float above each section's own header, inverting the hierarchy.
+const GENAI_HEADERS: Record<(typeof GENAI_TABS)[number]['key'], { title: string; intro: ReactNode }> = {
+  images: {
+    title: 'Generate an image',
+    intro:
+      "Describe what you want to see. The API renders it with Gemini and dispatches the result to a random matching device as soon as it's ready.",
+  },
+  prompts: {
+    title: 'Prompt library',
+    intro: (
+      <>
+        Blocks are the reusable text fragments that make up a preset; presets are what the generate form, Gemini batch
+        jobs, and the message of the day reference for image style. Composition blocks may include {'{subject}'}.
+      </>
+    ),
+  },
+}
 
 type GenAITab = (typeof GENAI_TABS)[number]['key']
 
@@ -46,23 +65,20 @@ export function GenAI() {
 
   return (
     <>
-      <DocumentTitle title={tab === 'prompts' ? 'Prompt library' : 'Generate'} />
-      <div
-        className="row w-full gap-2 items-center"
-        style={{ borderBottom: '1px solid var(--ink-border)', paddingBottom: 8 }}
-      >
-        {tabs.map((entry) => (
-          <Button
-            key={entry.key}
-            primary={tab === entry.key}
-            flat={tab !== entry.key}
-            icon={entry.icon}
-            onClick={() => setSearchParams(entry.key === 'images' ? {} : { tab: entry.key })}
-          >
-            {entry.label}
-          </Button>
-        ))}
-      </div>
+      <PageHeader eyebrow="GenAI" title={GENAI_HEADERS[tab].title} documentTitle={tab === 'prompts' ? 'Prompt library' : 'Generate'}>
+        <p className="ink-body ink-muted" style={{ maxWidth: 640, margin: '4px 0 0' }}>
+          {GENAI_HEADERS[tab].intro}
+        </p>
+      </PageHeader>
+      {/* Guests only have the one tab; a single-tab strip is just noise. */}
+      {tabs.length > 1 && (
+        <Tabs
+          label="GenAI sections"
+          tabs={tabs}
+          active={tab}
+          onSelect={(key) => setSearchParams(key === 'images' ? {} : { tab: key })}
+        />
+      )}
 
       {tab === 'images' && (
         <>
@@ -178,15 +194,6 @@ function GenerateSection() {
 
   return (
     <section className="col w-full gap-4">
-      <div className="col gap-0">
-        <span className="ink-eyebrow">GenAI</span>
-        <h2 className="ink-h2">Generate an image</h2>
-        <p className="ink-body ink-muted" style={{ maxWidth: 640, margin: 0 }}>
-          Describe what you want to see. The API renders it with Gemini and dispatches the result to a random matching
-          device as soon as it's ready.
-        </p>
-      </div>
-
       <div className="bento-tile w-full" style={{ padding: 24 }}>
         <div className="ink-form-section w-full">
           <TextArea
@@ -218,15 +225,18 @@ function GenerateSection() {
             <Switch label="Portrait orientation" checked={portrait} onChange={setPortrait} />
             <Switch label="Push immediately when ready" checked={pushImmediately} onChange={setPushImmediately} />
           </div>
+          {/* The submit lives in the form card it acts on rather than in a
+              detached bar below it. */}
+          <div
+            className="row w-full items-center gap-3"
+            style={{ borderTop: '1px solid var(--ink-border)', paddingTop: 16 }}
+          >
+            <span className="ink-form-error flex-1">{error}</span>
+            <Button primary icon="auto_awesome" onClick={submit} disabled={generate.isPending}>
+              {generate.isPending ? 'Queuing…' : 'Generate'}
+            </Button>
+          </div>
         </div>
-      </div>
-
-      <span className="ink-form-error">{error}</span>
-
-      <div className="ink-action-bar">
-        <Button primary icon="auto_awesome" onClick={submit} disabled={generate.isPending}>
-          {generate.isPending ? 'Queuing…' : 'Generate'}
-        </Button>
       </div>
     </section>
   )
@@ -240,15 +250,6 @@ function PromptLibrarySection() {
 
   return (
     <section className="col w-full gap-4">
-      <div className="col gap-0">
-        <span className="ink-eyebrow">GenAI</span>
-        <h2 className="ink-h2">Prompt library</h2>
-        <p className="ink-body ink-muted" style={{ maxWidth: 640, margin: 0 }}>
-          Blocks are the reusable text fragments that make up a preset; presets are what the generate form, Gemini
-          batch jobs, and the message of the day reference for image style. Composition blocks may include{' '}
-          {'{subject}'}.
-        </p>
-      </div>
       <BlocksCard blocks={blocks ?? []} />
       <PresetsCard presets={presets ?? []} blocks={blocks ?? []} />
     </section>

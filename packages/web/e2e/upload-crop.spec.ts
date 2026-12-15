@@ -74,7 +74,7 @@ test('gallery search finds by title', async ({ page, request }) => {
   const image = await created.json()
 
   try {
-    await page.getByLabel('Search').fill(title)
+    await page.getByRole('textbox', { name: 'Search' }).fill(title)
     // Debounced search → exactly this image remains.
     await expect(page.locator('.ink-thumb')).toHaveCount(1)
     await expect(page.locator('.ink-thumb-caption')).toHaveText(title)

@@ -40,6 +40,14 @@ export function formatRelative(value: string | null | undefined, fallback = '—
   return delta > 0 ? `in ${text}` : `${text} ago`
 }
 
+// Past the "due now" window: the scheduler should already have acted, so the
+// UI flags it rather than presenting "165d ago" as if it were a next run.
+export function isOverdue(value: string | null | undefined): boolean {
+  const dt = parseDatetime(value)
+  if (!dt) return false
+  return (Date.now() - dt.getTime()) / 1000 > DUE_NOW_WINDOW_SECONDS
+}
+
 function humanizeSeconds(seconds: number): string {
   if (seconds < 60) return `${seconds}s`
   const minutes = Math.floor(seconds / 60)

@@ -12,7 +12,7 @@ import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Button, Switch, TextField } from '../components/fields'
 import { describeCron, ScheduleEditor, type ScheduleValue } from '../components/ScheduleEditor'
 import { useNotify } from '../components/Toast'
-import { Badge, EmptyNote, LoadError, PageHeader, Spinner } from '../components/ui'
+import { Badge, EmptyState, LoadError, PageHeader, Spinner, Tabs } from '../components/ui'
 import { api, errMessage } from '../lib/api'
 import { formatDatetime, formatRelative } from '../lib/format'
 import { deviceProfilesQuery, gridsQuery } from '../lib/queries'
@@ -89,7 +89,7 @@ const JOB_TABS: ReadonlyArray<JobTab<BaseJob>> = [
     editPath: (id) => `/sync-jobs/${id}`,
     newPath: '/sync-jobs/new',
     summary: (job, ctx) =>
-      `${job.strategy} · count ${job.count} · → ${ctx.profileName(job.target_device_profile_id)} · ${job.orientation || 'any orientation'}`,
+      `${job.strategy === 'SMART' ? 'Smart search' : 'Random'} · count ${job.count} · → ${ctx.profileName(job.target_device_profile_id)} · ${job.orientation || 'any orientation'}`,
     deleteMessage: (job) => `Delete sync job '${job.name}'?`,
     emptyText: 'No Immich sync jobs yet.',
   }),
@@ -192,6 +192,7 @@ export function Jobs() {
   const requested = searchParams.get('tab')
   const tab = JOB_TABS.find((entry) => entry.key === requested) ?? JOB_TABS[0]
   const [createDisplayOpen, setCreateDisplayOpen] = useState(false)
+  const createNew = () => (tab.newPath ? navigate(tab.newPath) : setCreateDisplayOpen(true))
 
   return (
     <>
@@ -199,36 +200,25 @@ export function Jobs() {
         eyebrow="Automations"
         title="Jobs"
         actions={
-          <Button
-            primary
-            icon="add"
-            onClick={() => (tab.newPath ? navigate(tab.newPath) : setCreateDisplayOpen(true))}
-          >
-            {tab.newLabel}
-          </Button>
+          <>
+            <WorkerBadge />
+            <Button primary icon="add" onClick={createNew}>
+              {tab.newLabel}
+            </Button>
+          </>
         }
       />
 
       <JobsOverview />
 
-      <div
-        className="row w-full gap-2 items-center"
-        style={{ borderBottom: '1px solid var(--ink-border)', paddingBottom: 8 }}
-      >
-        {JOB_TABS.map((entry, index) => (
-          <Button
-            key={entry.key}
-            primary={tab.key === entry.key}
-            flat={tab.key !== entry.key}
-            icon={entry.icon}
-            onClick={() => setSearchParams(index === 0 ? {} : { tab: entry.key })}
-          >
-            {entry.label}
-          </Button>
-        ))}
-      </div>
+      <Tabs
+        label="Job types"
+        tabs={JOB_TABS}
+        active={tab.key}
+        onSelect={(key) => setSearchParams(key === JOB_TABS[0].key ? {} : { tab: key })}
+      />
 
-      <JobList key={tab.key} tab={tab} />
+      <JobList key={tab.key} tab={tab} onCreate={createNew} />
       {createDisplayOpen && <CreateDisplayJobDialog onClose={() => setCreateDisplayOpen(false)} />}
     </>
   )
@@ -238,12 +228,21 @@ export function Jobs() {
 
 const JOB_TYPE_LABELS = { immich: 'Immich', gemini: 'Gemini', display: 'Display', calibre: 'Bookshelf' } as const
 
+const workerStatusQuery = { queryKey: ['worker-status'], queryFn: api.getWorkerStatus, refetchInterval: 15_000 }
+
+// Lives in the page header so worker health is always visible, rather than
+// being the sole content of an otherwise empty "Overview" card.
+function WorkerBadge() {
+  const { data: workerStatus } = useQuery(workerStatusQuery)
+  if (!workerStatus) return null
+  return (
+    <span title={workerStatus.online ? undefined : "Scheduled and Run-now jobs wait until the worker reconnects"}>
+      <Badge tone={workerStatus.online ? 'ok' : 'danger'}>{workerStatus.online ? 'Worker online' : 'Worker offline'}</Badge>
+    </span>
+  )
+}
+
 function JobsOverview() {
-  const { data: workerStatus } = useQuery({
-    queryKey: ['worker-status'],
-    queryFn: api.getWorkerStatus,
-    refetchInterval: 15_000,
-  })
   const { data: runs } = useQuery({
     queryKey: ['sync-runs', 'all'],
     queryFn: () => api.listSyncRuns({ limit: 60 }),
@@ -266,20 +265,17 @@ function JobsOverview() {
     .slice(0, 6)
   const recent = (runs ?? []).filter((run) => run.status !== 'running').slice(0, 8)
 
-  if (!running.length && !waiting.length && !upcoming.length && !recent.length && workerStatus?.online !== false) {
-    return null
-  }
+  if (!running.length && !waiting.length && !upcoming.length && !recent.length) return null
+  const activeCount = allJobs.filter(({ job }) => job.is_active).length
 
   return (
     <div className="ink-card w-full" style={{ gap: 10 }}>
-      <div className="row w-full items-center gap-2">
+      <div className="row w-full items-baseline gap-2">
         <h3 className="ink-h3">Overview</h3>
         <div className="flex-1" />
-        {workerStatus && (
-          <Badge tone={workerStatus.online ? 'ok' : 'danger'}>
-            {workerStatus.online ? 'Worker online' : 'Worker offline'}
-          </Badge>
-        )}
+        <span className="ink-small">
+          {activeCount} active · {allJobs.length} total
+        </span>
       </div>
       {(running.length > 0 || waiting.length > 0) && (
         <div className="col w-full gap-1">
@@ -351,7 +347,7 @@ function useRunsByJob(jobType: SyncJobRun['job_type']): Map<string, SyncJobRun[]
   return byJob
 }
 
-function JobList({ tab }: { tab: JobTab<BaseJob> }) {
+function JobList({ tab, onCreate }: { tab: JobTab<BaseJob>; onCreate: () => void }) {
   const { data: jobs, isPending, isError, error, refetch } = useQuery(listQuery(tab))
   const { data: profiles } = useQuery(deviceProfilesQuery)
   // Only display jobs name a grid; skip the request on the other tabs.
@@ -368,7 +364,21 @@ function JobList({ tab }: { tab: JobTab<BaseJob> }) {
   if (isPending) return <Spinner />
   // Without this a failed fetch read as "No … jobs yet".
   if (isError) return <LoadError what={`${tab.label} jobs`} error={error} onRetry={() => refetch()} />
-  if (jobs.length === 0) return <EmptyNote>{tab.emptyText}</EmptyNote>
+  if (jobs.length === 0) {
+    return (
+      <EmptyState
+        icon={tab.icon}
+        title={tab.emptyText}
+        action={
+          // Distinct label from the header button so the two don't read as
+          // duplicate controls (and stay unambiguous for tests).
+          <Button ghost icon="add" onClick={onCreate}>
+            Create the first one
+          </Button>
+        }
+      />
+    )
+  }
   return (
     <div className="col w-full gap-2">
       {jobs.map((job) => (
