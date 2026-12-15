@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.8.0](https://github.com/stkr22/inky-image-display/compare/controller-v4.7.1...controller-v4.8.0) (2026-12-15)
+
+
+### Features
+
+* **web:** apply design review UX fixes ([afe184a](https://github.com/stkr22/inky-image-display/commit/afe184a8bebb6f6603a45d477ed88920297a2191))
+
 ## [4.7.1](https://github.com/stkr22/inky-image-display/compare/controller-v4.7.0...controller-v4.7.1) (2026-11-12)
 
 
