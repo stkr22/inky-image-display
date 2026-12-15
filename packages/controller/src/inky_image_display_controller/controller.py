@@ -135,7 +135,7 @@ class DisplayController:
         self._cancel_retry()
         self._s3.close()
         if hasattr(self._display, "close"):
-            self._display.close()  # ty: ignore[call-non-callable]
+            self._display.close()  # ty: ignore[not-callable]
         if self._mqtt is not None:
             await self._mqtt.disconnect()
 
