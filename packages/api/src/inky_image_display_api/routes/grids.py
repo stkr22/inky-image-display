@@ -294,6 +294,7 @@ async def get_display_status(request: Request, grid_id: UUID) -> GridContentStat
                     row=key[0],
                     col=key[1],
                     device_id=target.device.device_id,
+                    device_name=target.device.name,
                     is_online=target.device.is_online,
                     current_title=current_title,
                 )

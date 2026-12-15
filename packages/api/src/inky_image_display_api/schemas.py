@@ -96,6 +96,24 @@ _MAX_REFRESH_SECONDS = 7 * 24 * 3600
 RefreshIntervalSeconds = Annotated[int, Field(ge=1, le=_MAX_REFRESH_SECONDS)]
 
 
+_MAX_DEVICE_NAME = 64
+
+
+def _normalize_device_name(value: str) -> str:
+    # Collapse inner whitespace so "Frame  3" and "Frame 3" can't coexist as
+    # two names that look identical in the UI.
+    name = " ".join(value.split())
+    if not name:
+        raise ValueError("Name must not be blank; send clear_name to remove it")
+    if len(name) > _MAX_DEVICE_NAME:
+        raise ValueError(f"Name must be at most {_MAX_DEVICE_NAME} characters")
+    return name
+
+
+# Friendly device name, short enough for a card heading.
+DeviceName = Annotated[str, AfterValidator(_normalize_device_name)]
+
+
 def _validate_timezone(value: str | None) -> str | None:
     if value is not None:
         try:
@@ -220,10 +238,10 @@ class DeviceProfileUpdate(BaseModel):
 class DeviceUpdate(BaseModel):
     """Patch fields on a device (all optional).
 
-    Currently exposes ``refresh_interval_seconds`` so the user can dial
-    rotation cadence per device from the UI; ``None`` resets to the
-    global default. Other device fields (room, orientation, profile)
-    are managed via registration today.
+    Exposes ``refresh_interval_seconds`` so the user can dial rotation
+    cadence per device from the UI (``None`` resets to the global
+    default), the pin flag and the friendly ``name``. Other device fields
+    (room, orientation, profile) are managed via registration today.
     """
 
     refresh_interval_seconds: RefreshIntervalSeconds | None = None
@@ -234,6 +252,9 @@ class DeviceUpdate(BaseModel):
     # Pin/unpin: a pinned device keeps its current image until unpinned;
     # manual pushes still work and implicitly leave the image pinned.
     is_pinned: bool | None = None
+    # Friendly name; clear_name mirrors clear_refresh_interval for removal.
+    name: DeviceName | None = None
+    clear_name: bool = False
 
 
 class DisplayCommandRequest(BaseModel):

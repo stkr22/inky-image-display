@@ -378,3 +378,12 @@ class TestDisplayJobActions:
         body = response.json()
         assert body["group_id"] is None
         assert [slot["device_id"] for slot in body["slots"]] == [seed_device.device_id]
+        assert body["slots"][0]["device_name"] is None
+
+    def test_status_carries_the_device_name(self, client: TestClient, seed_device: Device) -> None:
+        grid_id = _create_grid(client, seed_device)
+        client.patch(f"/api/devices/{seed_device.device_id}", json={"name": "Frame 3"})
+
+        body = client.get(f"/api/grids/{grid_id}/display-status").json()
+
+        assert body["slots"][0]["device_name"] == "Frame 3"

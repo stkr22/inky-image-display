@@ -16,7 +16,7 @@ import { api, errMessage } from '../lib/api'
 import { formatRelative } from '../lib/format'
 import { deviceProfilesQuery, devicesQuery } from '../lib/queries'
 import { CROP_NEGLIGIBLE, cropText, imageFit, maxDevicePxcm, recommendedDims, resolutionBand } from '../lib/quality'
-import { imageTitle, mediaUrl, type Device, type Grid, type GridQueueEntry, type Image } from '../lib/types'
+import { deviceName, imageTitle, mediaUrl, type Device, type Grid, type GridQueueEntry, type Image } from '../lib/types'
 
 // The API caps list pages; this is the most one request returns.
 const GRID_POOL_LIMIT = 500
@@ -407,7 +407,7 @@ function QueueCard({ grid, onChanged }: { grid: Grid; onChanged: () => void }) {
         <div className="row w-full gap-3 wrap">
           {status.slots.map((slot) => (
             <span key={`${slot.row}:${slot.col}`} className="ink-small">
-              <Badge tone={slot.is_online ? 'ok' : 'warn'} /> {slot.device_id}: {slot.current_title ?? '—'}
+              <Badge tone={slot.is_online ? 'ok' : 'warn'} /> {slot.device_name ?? slot.device_id}: {slot.current_title ?? '—'}
             </span>
           ))}
         </div>
@@ -531,7 +531,7 @@ function CanvasPreview({
             {placements.length === 0 && <EmptyNote>No devices in this grid — edit the layout to add panels.</EmptyNote>}
             {placements.map((placement) => {
               const device = deviceById.get(placement.device_id)
-              const label = device?.device_id ?? placement.device_id.slice(0, 8)
+              const label = device ? deviceName(device) : placement.device_id.slice(0, 8)
               // API gives bottom-left (Y-up); CSS wants top-left (Y-down).
               const leftPct = (placement.bottom_left_x_cm / gridW) * 100
               const topPct = ((gridH - placement.bottom_left_y_cm - placement.height_cm) / gridH) * 100

@@ -7,6 +7,7 @@ This is a uv workspace monorepo with packages in `packages/`:
 - **sync** (`inky-image-display-sync`): Immich image sync service
 - **controller** (`inky-image-display-controller`): Inky e-ink display controller
 - **api** (`inky-image-display-api`): FastAPI service for device/image management; also serves the built web frontend and the /media image proxy
+- **mcp** (`inky-image-display-mcp`): MCP server letting AI agents control frames; a thin client of the API's REST endpoints
 - **web** (`inky-image-display-web`): React operator UI (npm, not part of the uv workspace)
 
 ## Core Commands

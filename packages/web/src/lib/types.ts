@@ -55,6 +55,8 @@ export interface ImageSummary {
 export interface Device {
   id: string
   device_id: string
+  // Friendly name set by the operator; shown in place of device_id when set.
+  name: string | null
   room: string | null
   device_profile_id: string
   display_orientation: 'landscape' | 'portrait'
@@ -365,6 +367,7 @@ export interface GridSlotStatus {
   row: number
   col: number
   device_id: string
+  device_name: string | null
   is_online: boolean
   current_title: string | null
 }
@@ -419,6 +422,11 @@ export function mediaUrl(storagePath: string, width?: 240 | 480 | 960): string {
 export function einkPreviewUrl(imageId: string, saturation?: number): string {
   const base = `/api/images/${imageId}/eink-preview`
   return saturation !== undefined ? `${base}?saturation=${saturation}` : base
+}
+
+// device_id is the technical key every API call uses; people read the name.
+export function deviceName(device: Pick<Device, 'name' | 'device_id'>): string {
+  return device.name || device.device_id
 }
 
 export function imageTitle(image: Pick<Image, 'title' | 'storage_path'>): string {

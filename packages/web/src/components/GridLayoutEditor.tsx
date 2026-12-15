@@ -5,7 +5,7 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { Button, SelectField } from './fields'
-import type { Device, DeviceProfile } from '../lib/types'
+import { deviceName, type Device, type DeviceProfile } from '../lib/types'
 import { gridsQuery } from '../lib/queries'
 
 export type LayoutRows = string[][]
@@ -111,7 +111,7 @@ export function GridLayoutEditor({
                 >
                   <Button flat round icon="chevron_left" title="Move left" disabled={colIndex === 0} onClick={() => moveDevice(rowIndex, colIndex, -1)} />
                   <div className="col gap-0">
-                    <span className="ink-body">{device?.device_id ?? deviceId.slice(0, 8)}</span>
+                    <span className="ink-body">{device ? deviceName(device) : deviceId.slice(0, 8)}</span>
                     <span className="ink-small">
                       {w.toFixed(1)} x {h.toFixed(1)} cm · {device?.display_orientation}
                     </span>
@@ -134,7 +134,7 @@ export function GridLayoutEditor({
               onChange={(id) => addDevice(rowIndex, id)}
               options={[
                 { value: '', label: available.length ? 'Add device…' : 'No free devices' },
-                ...available.map((d) => ({ value: d.id, label: `${d.device_id}${d.room ? ` (${d.room})` : ''}` })),
+                ...available.map((d) => ({ value: d.id, label: `${deviceName(d)}${d.room ? ` (${d.room})` : ''}` })),
               ]}
             />
           </div>
@@ -166,7 +166,7 @@ function LayoutPreview({
           const device = deviceById.get(id)
           if (!device) return null
           const [w, h] = orientedDimsCm(device, profileById)
-          return { id, label: device.device_id, w, h }
+          return { id, label: deviceName(device), w, h }
         })
         .filter((d): d is { id: string; label: string; w: number; h: number } => d != null && d.w > 0),
     )

@@ -69,6 +69,7 @@ The API needs an S3-compatible store (MinIO / Garage / AWS) and an MQTT broker. 
 - [UI guide](docs/ui.md) — pages, routes, local development
 - [Grids](docs/grids.md) — multi-display canvas layout and slice rendering
 - [Message of the day](docs/motd.md) — daily AI-generated positive story across displays
+- [MCP server](docs/mcp.md) — let AI agents control frames ("next picture on frame 3")
 
 ## License
 

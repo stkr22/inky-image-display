@@ -12,7 +12,7 @@ import { useAuth } from '../lib/auth'
 import { formatDatetime, isHttpUrl } from '../lib/format'
 import { deviceProfilesQuery, devicesQuery, gridsQuery } from '../lib/queries'
 import { maxDevicePxcm, recommendedDims } from '../lib/quality'
-import { einkPreviewUrl, imageTitle, mediaUrl, type Device, type DeviceProfile, type Grid, type Image } from '../lib/types'
+import { deviceName, einkPreviewUrl, imageTitle, mediaUrl, type Device, type DeviceProfile, type Grid, type Image } from '../lib/types'
 import { useUnsavedGuard } from '../lib/useUnsavedGuard'
 
 export function ImageDetail() {
@@ -320,13 +320,13 @@ function SendDialog({ image, includeGrids, onClose }: { image: Image; includeGri
       await api.displayImage(device.device_id, image.id, exact ? 'exact' : 'auto')
     } catch (err) {
       if (err instanceof DeviceNotConnectedError) {
-        notify(`${device.device_id} is offline — command dropped`, 'warning')
+        notify(`${deviceName(device)} is offline — command dropped`, 'warning')
       } else {
         notify(`Send failed: ${errMessage(err)}`, 'negative')
       }
       return
     }
-    notify(exact ? `Sent to ${device.device_id}` : `Cropped to fit and sent to ${device.device_id}`, 'positive')
+    notify(exact ? `Sent to ${deviceName(device)}` : `Cropped to fit and sent to ${deviceName(device)}`, 'positive')
     onClose()
   }
 
@@ -423,7 +423,7 @@ function DeviceSendCard({
       onClick={device.is_online ? onSend : undefined}
     >
       <div className="row items-center justify-between gap-2">
-        <span className="truncate" style={{ fontSize: 14, fontWeight: 500, minWidth: 0 }}>{device.device_id}</span>
+        <span className="truncate" style={{ fontSize: 14, fontWeight: 500, minWidth: 0 }}>{deviceName(device)}</span>
         <Badge tone={device.is_online ? 'ok' : 'muted'}>{device.is_online ? 'Online' : 'Offline'}</Badge>
       </div>
       <span className="ink-small">{device.room || '—'}</span>

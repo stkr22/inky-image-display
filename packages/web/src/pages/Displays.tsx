@@ -12,7 +12,7 @@ import { useNotify } from '../components/Toast'
 import { Badge, EmptyState, LoadError, MediaImg, PageHeader, Spinner } from '../components/ui'
 import { api, DeviceNotConnectedError, errMessage } from '../lib/api'
 import { formatDatetime, formatIntervalSeconds, formatRelative, isOverdue, splitHoursMinutes } from '../lib/format'
-import { imageTitle, mediaUrl, type Device, type DeviceProfile, type Grid, type ScheduleEntry } from '../lib/types'
+import { deviceName, imageTitle, mediaUrl, type Device, type DeviceProfile, type Grid, type ScheduleEntry } from '../lib/types'
 import { deviceProfilesQuery, devicesQuery, gridsQuery } from '../lib/queries'
 
 export function Displays() {
@@ -160,6 +160,7 @@ function DeviceCard({
   const [confirmClear, setConfirmClear] = useState(false)
   const [confirmExclude, setConfirmExclude] = useState(false)
   const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [renameOpen, setRenameOpen] = useState(false)
   const currentImage = device.current_image
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['devices'] })
@@ -170,7 +171,7 @@ function DeviceCard({
       notify(`Showing: ${result.title || result.image_id}`)
       refresh()
     } catch (err) {
-      if (err instanceof DeviceNotConnectedError) notify(`${device.device_id} is offline — command dropped`, 'warning')
+      if (err instanceof DeviceNotConnectedError) notify(`${deviceName(device)} is offline — command dropped`, 'warning')
       else notify(`Next failed: ${errMessage(err)}`, 'negative')
     }
   }
@@ -179,10 +180,10 @@ function DeviceCard({
     setConfirmClear(false)
     try {
       await api.clearDevice(device.device_id)
-      notify(`${device.device_id} cleared`, 'positive')
+      notify(`${deviceName(device)} cleared`, 'positive')
       refresh()
     } catch (err) {
-      if (err instanceof DeviceNotConnectedError) notify(`${device.device_id} is offline — command dropped`, 'warning')
+      if (err instanceof DeviceNotConnectedError) notify(`${deviceName(device)} is offline — command dropped`, 'warning')
       else notify(`Clear failed: ${errMessage(err)}`, 'negative')
     }
   }
@@ -247,7 +248,7 @@ function DeviceCard({
         </div>
         <div className="col gap-2 ink-device-summary-info">
           <div className="row items-center gap-3 wrap">
-            <h3 className="ink-h3 break-words">{device.device_id}</h3>
+            <h3 className="ink-h3 break-words">{deviceName(device)}</h3>
             <Badge tone={device.is_online ? 'ok' : 'warn'}>
               {device.is_online ? 'Online' : `Offline since ${formatDatetime(device.last_seen)}`}
             </Badge>
@@ -273,6 +274,9 @@ function DeviceCard({
               a latched panel needs its power physically unplugged and reconnected.
             </span>
           )}
+          {/* The id is what the controller config and the API use, so keep it
+              visible once a friendly name hides it from the heading. */}
+          {device.name && <span className="ink-small break-words">ID {device.device_id}</span>}
           <span className="ink-small break-words">{device.room || '(no room)'}</span>
           <span className="ink-small break-words">
             {profileSummary} · {device.display_orientation}
@@ -317,6 +321,9 @@ function DeviceCard({
         <Button flat icon="schedule" onClick={() => setScheduleOpen(true)}>
           Schedule
         </Button>
+        <Button flat icon="edit" onClick={() => setRenameOpen(true)}>
+          Rename
+        </Button>
         <Button
           flat
           danger
@@ -339,7 +346,7 @@ function DeviceCard({
 
       <ConfirmDialog
         open={confirmClear}
-        message={`Clear the display on ${device.device_id}?`}
+        message={`Clear the display on ${deviceName(device)}?`}
         destructive
         confirmLabel="Clear"
         onConfirm={doClear}
@@ -357,7 +364,67 @@ function DeviceCard({
         onCancel={() => setConfirmExclude(false)}
       />
       {scheduleOpen && <ScheduleDialog device={device} onClose={() => setScheduleOpen(false)} onSaved={refresh} />}
+      {renameOpen && <RenameDialog device={device} onClose={() => setRenameOpen(false)} onSaved={refresh} />}
     </div>
+  )
+}
+
+// An empty name sends clear_name so the card falls back to the device id;
+// the API rejects names already used by another device (409) and the toast
+// shows its message.
+function RenameDialog({ device, onClose, onSaved }: { device: Device; onClose: () => void; onSaved: () => void }) {
+  const notify = useNotify()
+  const queryClient = useQueryClient()
+  const [name, setName] = useState(device.name ?? '')
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
+    const trimmed = name.trim()
+    setSaving(true)
+    try {
+      await api.updateDevice(device.device_id, trimmed ? { name: trimmed } : { clear_name: true })
+    } catch (err) {
+      notify(`Rename failed: ${errMessage(err)}`, 'negative')
+      setSaving(false)
+      return
+    }
+    notify(trimmed ? `Renamed to ${trimmed}` : 'Name removed', 'positive')
+    // Names also appear in the schedule and on grid pages.
+    queryClient.invalidateQueries({ queryKey: ['schedule'] })
+    queryClient.invalidateQueries({ queryKey: ['grids'] })
+    onSaved()
+    onClose()
+  }
+
+  return (
+    <Dialog open onClose={onClose}>
+      <h3 className="ink-h3">Rename {device.device_id}</h3>
+      <form
+        className="col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+      >
+        <TextField
+          label="Name"
+          value={name}
+          onChange={setName}
+          maxLength={64}
+          placeholder={device.device_id}
+          autoFocus
+          help="A friendly name such as “Hallway” or “Frame 3”. Shown instead of the device ID and usable by agents. Leave empty to show the ID again."
+        />
+        <div className="row w-full justify-end gap-2">
+          <Button flat type="button" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button primary type="submit" disabled={saving}>
+            Save
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   )
 }
 
@@ -398,7 +465,7 @@ function ScheduleDialog({ device, onClose, onSaved }: { device: Device; onClose:
 
   return (
     <Dialog open onClose={onClose}>
-      <h3 className="ink-h3">Schedule for {device.device_id}</h3>
+      <h3 className="ink-h3">Schedule for {deviceName(device)}</h3>
       <Switch label={`Use default interval (${defaultLabel})`} checked={useDefault} onChange={setUseDefault} />
       <IntervalInputs hours={hours} minutes={minutes} onHours={setHours} onMinutes={setMinutes} disabled={useDefault} />
       <span className="ink-small">Rotation cadence applied after the next refresh tick.</span>

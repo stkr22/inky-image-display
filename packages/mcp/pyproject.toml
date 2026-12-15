@@ -1,0 +1,26 @@
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "inky-image-display-mcp"
+version = "0.1.0"
+description = "MCP server that lets AI agents control Inky Image Display frames."
+authors = [
+    { name = "stkr22", email = "stkr22@github.com" }
+]
+license = "GPL-3.0-only"
+dependencies = [
+    "httpx2~=2.16.0",
+    "inky-image-display-shared~=3.0",
+    "mcp~=2.3.0",
+    "pydantic~=2.14.3",
+    "pydantic-settings~=2.16.2",
+    "uvicorn~=0.52.4",
+]
+
+[project.scripts]
+inky-image-display-mcp = "inky_image_display_mcp.main:main"
+
+[tool.uv.sources]
+inky-image-display-shared = { workspace = true }

@@ -114,6 +114,8 @@ class DeviceResponse(BaseModel):
 
     id: UUID
     device_id: str
+    # Friendly name; clients show it in place of device_id when set.
+    name: str | None = None
     room: str | None
     device_profile_id: UUID
     display_orientation: str
@@ -526,6 +528,7 @@ class GridSlotStatus(BaseModel):
     row: int
     col: int
     device_id: str
+    device_name: str | None = None
     is_online: bool
     current_title: str | None
 
