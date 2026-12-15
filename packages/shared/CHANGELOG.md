@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.6.0](https://github.com/stkr22/inky-image-display/compare/shared-v6.5.1...shared-v6.6.0) (2026-12-15)
+
+
+### Features
+
+* let operators give frames a friendly name ([b800ce1](https://github.com/stkr22/inky-image-display/commit/b800ce11cf9b1a9d7015ce32e785d83b4fe95b8f))
+* MCP server for agent frame control, plus friendly device names ([5952e05](https://github.com/stkr22/inky-image-display/commit/5952e0598fbfa49f2506ce162472dd5fafbcecb4))
+
 ## [6.5.1](https://github.com/stkr22/inky-image-display/compare/shared-v6.5.0...shared-v6.5.1) (2026-11-12)
 
 
