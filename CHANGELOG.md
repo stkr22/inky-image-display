@@ -1,5 +1,13 @@
 # Changelog
 
+## [7.8.0](https://github.com/stkr22/inky-image-display/compare/v7.7.0...v7.8.0) (2026-12-16)
+
+
+### Features
+
+* **mcp:** container image and opt-in chart deployment for the MCP server ([bfee15b](https://github.com/stkr22/inky-image-display/commit/bfee15b34f3343f1a3e8d7e7d5ce96089bc0baee))
+* **mcp:** container image and opt-in chart deployment for the MCP server ([362363e](https://github.com/stkr22/inky-image-display/commit/362363e14047aa03a11f1b8eec4b9ce162fbae63))
+
 ## [7.7.0](https://github.com/stkr22/inky-image-display/compare/v7.6.0...v7.7.0) (2026-12-15)
 
 
