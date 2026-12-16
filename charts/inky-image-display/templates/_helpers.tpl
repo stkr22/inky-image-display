@@ -104,3 +104,7 @@ OIDC auth is disabled on the API.
       optional: true
 {{- end }}
 {{- end }}
+
+{{- define "inky-image-display.mcpImage" -}}
+{{ .Values.mcp.image.repository }}:{{ .Values.mcp.image.tag | default .Chart.AppVersion }}
+{{- end }}
