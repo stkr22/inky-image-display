@@ -1,0 +1,74 @@
+{{- if .Values.mcp.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "inky-image-display.fullname" . }}-mcp
+  labels:
+    {{- include "inky-image-display.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 4 }}
+    {{- include "inky-image-display.labels" . | nindent 4 }}
+spec:
+  # Stateless apart from MCP sessions held in memory; one replica keeps a
+  # client's session on the pod that created it.
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "inky-image-display.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "inky-image-display.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 8 }}
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: mcp
+          image: {{ include "inky-image-display.mcpImage" . }}
+          imagePullPolicy: {{ .Values.mcp.image.pullPolicy }}
+          ports:
+            - name: mcp
+              containerPort: 8100
+              protocol: TCP
+          # The server has no health route and answers 401 to anything
+          # without the bearer token, so probe the socket.
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          env:
+            - name: INKY_MCP_TRANSPORT
+              value: streamable-http
+            - name: INKY_MCP_HOST
+              value: "0.0.0.0"
+            - name: INKY_MCP_PORT
+              value: "8100"
+            - name: INKY_MCP_API_URL
+              value: {{ printf "http://%s-api:%v" (include "inky-image-display.fullname" .) .Values.service.port | quote }}
+            - name: INKY_MCP_HTTP_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "mcp.existingSecret is required when mcp.enabled" .Values.mcp.existingSecret }}
+                  key: bearer-token
+            {{- with .Values.existingSecrets.auth }}
+            # The API's full-access machine token; without OIDC on the API it
+            # is not needed, hence optional.
+            - name: INKY_MCP_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: sync-token
+                  optional: true
+            {{- end }}
+            {{- with .Values.mcp.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          resources:
+            {{- toYaml .Values.mcp.resources | nindent 12 }}
+{{- end }}

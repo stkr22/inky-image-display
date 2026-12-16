@@ -105,6 +105,15 @@ uv run --package inky-image-display-mcp inky-image-display-mcp
 The endpoint is `http://<host>:8100/mcp`. When binding to anything other
 than localhost, put it behind TLS.
 
+### Container and Helm chart
+
+The image `ghcr.io/stkr22/inky-image-display-mcp` is built with every release and
+defaults to `streamable-http` on `0.0.0.0:8100`; it still needs
+`INKY_MCP_API_URL` and `INKY_MCP_HTTP_BEARER_TOKEN`. In the Helm chart, set
+`mcp.enabled: true` and `mcp.existingSecret` (a Secret with the key
+`bearer-token`); the chart points the server at the in-cluster API Service and
+takes the API token from `existingSecrets.auth`.
+
 ## Behaviour notes
 
 - E-ink panels take ~30 s to repaint: a tool reports the new picture as soon

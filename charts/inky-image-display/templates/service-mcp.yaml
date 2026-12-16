@@ -1,0 +1,20 @@
+{{- if .Values.mcp.enabled }}
+# Not routed by the Ingress or HTTPRoute: the MCP endpoint is for in-cluster
+# agents (or a gateway in front of them) only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "inky-image-display.fullname" . }}-mcp
+  labels:
+    {{- include "inky-image-display.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 4 }}
+    {{- include "inky-image-display.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "inky-image-display.selectorLabels" (dict "ctx" . "component" "mcp") | nindent 4 }}
+  ports:
+    - port: {{ .Values.mcp.service.port }}
+      targetPort: mcp
+      protocol: TCP
+      name: mcp
+{{- end }}

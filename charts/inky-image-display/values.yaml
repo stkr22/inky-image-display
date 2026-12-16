@@ -239,6 +239,35 @@ sync:
       cpu: 500m
       memory: 1Gi
 
+# Opt-in: MCP server for AI agents (docs/mcp.md), a thin client of the API
+# over the in-cluster service. It authenticates to the API with the sync-token
+# from existingSecrets.auth, which has full access; that is why every client
+# must present the bearer token from mcp.existingSecret.
+mcp:
+  enabled: false
+  image:
+    repository: ghcr.io/stkr22/inky-image-display-mcp
+    tag: ""  # defaults to the chart appVersion
+    pullPolicy: IfNotPresent
+
+  # Required when enabled: name of a Secret with the key `bearer-token`.
+  # Clients send it as `Authorization: Bearer <token>`.
+  existingSecret: ""
+
+  service:
+    port: 8100
+
+  # Extra environment variables (e.g. INKY_MCP_TIMEOUT_SECONDS).
+  extraEnv: []
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+
 # Matches the non-root user baked into the container images (uid/gid 1001).
 # fsGroup keeps the data volume writable even when existing files are owned
 # by another uid.

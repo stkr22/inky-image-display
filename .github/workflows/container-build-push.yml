@@ -17,6 +17,9 @@ jobs:
           - name: api
             file: packages/api/Containerfile
             image: ghcr.io/${{ github.repository }}-api
+          - name: mcp
+            file: packages/mcp/Containerfile
+            image: ghcr.io/${{ github.repository }}-mcp
 
     permissions:
       packages: write

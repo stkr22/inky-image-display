@@ -28,6 +28,7 @@ namespace and point `existingSecrets.*` at their names:
 | `existingSecrets.immich` | `apiKey` | Immich sync + browse proxy |
 | `existingSecrets.gemini` | `gemini-api-key` | GenAI generation, display jobs (MOTD), gemini sync |
 | `existingSecrets.calibre` | `username`, `password` | Bookshelf source when the OPDS server requires a login (optional) |
+| `mcp.existingSecret` | `bearer-token` | MCP server (`mcp.enabled`); clients send it as `Authorization: Bearer` |
 
 The Gemini reference is `optional: true` on the API deployment: without the
 Secret the GenAI/display-job endpoints return 503 and everything else works.
@@ -94,6 +95,10 @@ sync:
   network policies restrict pod-to-pod traffic).
 - Pods run as the image's non-root user (uid/gid 1001); `fsGroup` keeps
   volume data writable if it was created under a different uid.
+- `mcp.enabled` adds the MCP server (docs/mcp.md) as its own Deployment and
+  ClusterIP Service on port 8100, endpoint `/mcp`. Neither the Ingress nor the
+  HTTPRoute exposes it. It calls the API with the `sync-token` from
+  `existingSecrets.auth`.
 - `ingress` and `httpRoute` are independent: enable both during a migration
   to Gateway API, then turn the Ingress off. Both route every hostname's `/`
   to the API service, which serves the SPA, `/api/*` and `/media/*`.
