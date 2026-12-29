@@ -145,7 +145,7 @@ def select_books(
     candidates = [b for b in books if b.book_id not in exclude and (book_filter is None or book_filter.matches(b))]
     if len(candidates) <= count:
         return candidates
-    return random.Random(seed).sample(candidates, count)
+    return random.Random(seed).sample(candidates, count)  # noqa: S311 - not security relevant
 
 
 def _text(entry: ET.Element, path: str) -> str | None:
@@ -201,7 +201,7 @@ def _parse_entry(entry: ET.Element) -> CalibreBook | None:
 def parse_catalog(xml: str) -> list[CalibreBook]:
     """Parse an OPDS feed into books, skipping entries we cannot address."""
     try:
-        root = ET.fromstring(xml)
+        root = ET.fromstring(xml)  # noqa: S314 - see the import
     except ET.ParseError as exc:
         raise CalibreError(f"Malformed OPDS feed: {exc}") from exc
     return [book for entry in root.findall("a:entry", _NS) if (book := _parse_entry(entry)) is not None]

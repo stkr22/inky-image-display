@@ -6,7 +6,7 @@ authors = [
     { name = "stkr22", email = "stkr22@github.com" }
 ]
 license = "GPL-3.0-only"
-requires-python = ">=3.13,<3.15"
+requires-python = ">=3.13,<3.16"
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -19,7 +19,8 @@ exclude = ["packages/web"]
 # idna, and httpx2 itself asks for >=3.18 — a lower floor here would silently
 # undercut it.
 [tool.uv]
-override-dependencies = ["idna>=3.18"]
+required-version = "~=0.14.0"
+override-dependencies = ["idna~=3.18"]
 
 [dependency-groups]
 dev = [
@@ -50,6 +51,9 @@ testpaths = [
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 timeout = "30"
+
+[tool.coverage.report]
+fail_under = 80
 
 [tool.ruff]
 line-length = 120
@@ -83,6 +87,7 @@ select = [
     "ASYNC",  # flake8-async (async/await best practices)
     "FAST", # FastAPI-specific rules
     "D",    # pydocstyle (docstring conventions)
+    "S",    # flake8-bandit (security)
 ]
 ignore = [
     "E203",
@@ -92,8 +97,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
-"tests/**/*.py" = ["S101", "PLR2004", "D", "ARG002", "ASYNC240"]
-"packages/*/tests/**/*.py" = ["S101", "PLR2004", "D", "ARG002", "ASYNC240"]
+"tests/**/*.py" = ["S101", "S105", "S106", "PLR2004", "D", "ARG002", "ASYNC240"]
+"packages/*/tests/**/*.py" = ["S101", "S105", "S106", "S108", "PLR2004", "D", "ARG002", "ASYNC240"]
 "scripts/**/*.py" = ["T201", "D", "PLR2004", "PLR0913", "PLW2901", "PTH123", "BLE001"]
 "**/migrations/*.py" = ["E501"]
+"**/_migrations/versions/*.py" = ["S608"]  # table and column names are constants in the migration
 "**/routes/*.py" = ["PLR0913"]

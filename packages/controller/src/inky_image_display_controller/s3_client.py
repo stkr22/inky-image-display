@@ -122,8 +122,8 @@ class S3ImageClient:
             PIL Image object.
 
         """
-        assert self._client is not None
-        assert self._bucket is not None
+        if self._client is None or self._bucket is None:
+            raise RuntimeError("S3 client is not set up")
 
         logger.debug("Fetching image from S3: %s/%s", self._bucket, object_path)
         response = self._client.get_object(self._bucket, object_path)

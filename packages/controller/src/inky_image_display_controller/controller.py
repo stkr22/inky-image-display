@@ -104,7 +104,8 @@ class DisplayController:
             response = await self._register_with_retry()
             self._apply_registration_response(response)
 
-            assert self._mqtt is not None  # set by _apply_registration_response
+            if self._mqtt is None:  # set by _apply_registration_response
+                raise RuntimeError("MQTT client is not set up")
             async with asyncio.TaskGroup() as tg:
                 tg.create_task(self._mqtt.run(), name="mqtt")
                 tg.create_task(self._shutdown_monitor(), name="shutdown_monitor")
