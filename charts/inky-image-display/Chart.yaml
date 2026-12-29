@@ -9,8 +9,5 @@ type: application
 home: https://github.com/stkr22/inky-image-display
 sources:
   - https://github.com/stkr22/inky-image-display
-# Placeholders: the release workflow (.github/workflows/helm-release.yml)
-# packages the chart with --version/--app-version pinned to the release tag,
-# so the published chart always deploys the image built from the same tag.
-version: 0.0.0-dev
-appVersion: "5.6.0"
+version: 7.8.0 # x-release-please-version
+appVersion: "7.8.0" # x-release-please-version

@@ -1,0 +1,18 @@
+# Values for the chart check in CI: everything the chart requires.
+ingress:
+  enabled: true
+  hosts:
+    - inky.example.com
+config:
+  s3:
+    endpoint: s3.example.com
+  mqtt:
+    host: mqtt.example.com
+  deviceMqtt:
+    host: mqtt.example.com
+  immich:
+    baseUrl: https://immich.example.com
+existingSecrets:
+  s3Reader: inky-s3-reader
+  s3Writer: inky-s3-writer
+  immich: inky-immich
