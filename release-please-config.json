@@ -3,17 +3,38 @@
   "packages": {
     ".": {
       "release-type": "python",
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='inky-image-display-workspace')].version"
+        }
+      ]
     },
     "packages/shared": {
       "release-type": "python",
       "changelog-path": "CHANGELOG.md",
-      "component": "shared"
+      "component": "shared",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='inky-image-display-shared')].version"
+        }
+      ]
     },
     "packages/controller": {
       "release-type": "python",
       "changelog-path": "CHANGELOG.md",
-      "component": "controller"
+      "component": "controller",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "/uv.lock",
+          "jsonpath": "$.package[?(@.name.value=='inky-image-display-controller')].version"
+        }
+      ]
     }
   }
 }
