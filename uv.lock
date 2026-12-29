@@ -830,7 +830,7 @@ requires-dist = [
 
 [[package]]
 name = "inky-image-display-shared"
-version = "6.5.1"
+version = "6.6.0"
 source = { editable = "packages/shared" }
 dependencies = [
     { name = "google-genai" },
@@ -882,7 +882,7 @@ requires-dist = [
 
 [[package]]
 name = "inky-image-display-workspace"
-version = "7.6.0"
+version = "7.8.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
