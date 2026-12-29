@@ -32,7 +32,7 @@ def build_oauth(settings: Settings) -> OAuth:
         # Public client (recommended Zitadel app type here): PKCE alone
         # protects the exchange, no client authentication at the token
         # endpoint.
-        client_kwargs["token_endpoint_auth_method"] = "none"
+        client_kwargs["token_endpoint_auth_method"] = "none"  # noqa: S105 - a method name, not a secret
     oauth = OAuth()
     oauth.register(
         name=OIDC_CLIENT_NAME,

@@ -54,7 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.13", "3.14"]
+        python-version: ["3.13", "3.14", "3.15"]
     steps:
       - name: Checkout code
         uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6
@@ -72,7 +72,9 @@ jobs:
 
       - name: Run Pytest
         run: |
-          uv run pytest --junitxml=junit/test-results.xml
+          uv run pytest --junitxml=junit/test-results.xml \
+            --cov=inky_image_display_api --cov=inky_image_display_controller --cov=inky_image_display_mcp --cov=inky_image_display_shared --cov=inky_image_display_sync \
+            --cov-report=xml --cov-report=term
 
   audit:
     runs-on: ubuntu-latest

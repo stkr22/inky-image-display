@@ -172,6 +172,6 @@ def main() -> None:
     setup_logging()
     uvicorn.run(
         "inky_image_display_api.main:app",
-        host="0.0.0.0",
+        host="0.0.0.0",  # noqa: S104 - runs in a container
         port=8000,
     )

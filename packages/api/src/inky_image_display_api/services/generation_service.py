@@ -266,7 +266,7 @@ async def _generate(  # noqa: PLR0913
             )
             return _Completed(image_pk, "Image registered; no matching online device to push to")
 
-        device = random.choice(candidates)
+        device = random.choice(candidates)  # noqa: S311 - not security relevant
         device_mqtt_id = device.device_id
         command = build_display_command(image)
         await mqtt.send_command(device_mqtt_id, command)

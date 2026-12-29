@@ -70,7 +70,7 @@ async def get_next_image_for_device(session: AsyncSession, device: Device) -> Im
     candidates = list(result.all())
     if not candidates:
         return None
-    return random.choice(candidates)
+    return random.choice(candidates)  # noqa: S311 - not security relevant
 
 
 def build_display_command(image: Image) -> DisplayCommand:
