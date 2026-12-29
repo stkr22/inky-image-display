@@ -1,5 +1,12 @@
 # Changelog
 
+## [7.8.1](https://github.com/stkr22/inky-image-display/compare/v7.8.0...v7.8.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* require the current inky-image-display-shared release ([#168](https://github.com/stkr22/inky-image-display/issues/168)) ([904d30d](https://github.com/stkr22/inky-image-display/commit/904d30d938dbae0c5d117f5bef0085b88f9ed01d))
+
 ## [7.8.0](https://github.com/stkr22/inky-image-display/compare/v7.7.0...v7.8.0) (2026-12-16)
 
 
