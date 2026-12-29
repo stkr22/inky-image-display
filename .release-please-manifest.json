@@ -1,5 +1,5 @@
 {
-  ".": "7.8.0",
+  ".": "7.8.1",
   "packages/shared": "6.6.0",
-  "packages/controller": "4.8.0"
+  "packages/controller": "4.8.1"
 }
