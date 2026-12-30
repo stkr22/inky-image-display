@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime  # noqa: TC003 — pydantic needs the runtime type
 from typing import Annotated
+lazy from datetime import datetime
 
 from fastapi import APIRouter, Query, Request
 from inky_image_display_shared.models import Device, Grid
-from inky_image_display_shared.schemas.responses import UtcDatetime  # noqa: TC002 — pydantic resolves at runtime
 from inky_image_display_shared.time import utcnow
 from pydantic import BaseModel
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from inky_image_display_shared.schemas.responses import UtcDatetime
 
 from inky_image_display_api.schemas import CronExpression, ScheduleTimezone, ScheduleUpcomingEntry
 from inky_image_display_api.services.app_settings_service import get_default_refresh_seconds

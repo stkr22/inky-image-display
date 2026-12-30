@@ -2,7 +2,7 @@
 
 import logging
 from typing import Annotated
-from uuid import UUID
+lazy from uuid import UUID
 
 from aiomqtt import MqttError
 from anyio import to_thread
@@ -14,7 +14,6 @@ from minio.error import S3Error
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from inky_image_display_api.mqtt import MQTTService
 from inky_image_display_api.schemas import (
     DeviceResponse,
     DeviceUpdate,
@@ -31,6 +30,7 @@ from inky_image_display_api.services.image_service import (
     update_display_state,
 )
 from inky_image_display_api.services.s3_service import stat_or_none
+lazy from inky_image_display_api.mqtt import MQTTService
 
 router = APIRouter(prefix="/api/devices", tags=["devices"])
 logger = logging.getLogger(__name__)

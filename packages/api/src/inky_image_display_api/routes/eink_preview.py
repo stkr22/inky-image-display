@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from typing import TYPE_CHECKING, Annotated
-from uuid import UUID  # noqa: TC003 -- FastAPI resolves the path-param annotation at runtime
+lazy from uuid import UUID
 
 from anyio import to_thread
 from fastapi import APIRouter, Form, HTTPException, Request, Response, UploadFile

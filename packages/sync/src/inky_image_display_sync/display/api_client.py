@@ -8,7 +8,7 @@ illustrations reuse the same preset machinery.
 
 from __future__ import annotations
 
-from uuid import UUID  # noqa: TC003 -- pydantic needs this at runtime
+lazy from uuid import UUID
 
 from inky_image_display_shared.schemas.responses import (
     DisplayJobClaim as DisplayJobClaimItem,

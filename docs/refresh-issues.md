@@ -4,9 +4,9 @@ Symptom: the panel freezes on one image and further refreshes have no visible
 effect, even though the controller runs without error and every SPI transaction
 completes.
 
-There are two distinct causes. On the 13.3" (EL133UF1) the primary cause is a
-**bug in the Inky driver library** that powers the panel off mid-refresh (next
-section). On the smaller UC8159 panels — and as a secondary factor on the
+There are two distinct causes. On the 13.3" (EL133UF1) the primary cause was a
+**bug in the Inky driver library**, fixed in inky 2.6, that powered the panel
+off mid-refresh (next section). On the smaller UC8159 panels — and as a secondary factor on the
 13.3" — it can be a **power** fault inside the display's driver IC (see "The
 driver IC boosts its own high voltages" below); in both cases the controller
 is faithfully sending commands that the IC is silently ignoring.
@@ -40,15 +40,11 @@ and the IC deaf to everything — RST_N resets (including 10 s holds), POF,
 deep-sleep, full re-init. A Pi reboot does not help (the HAT's 5 V rail stays
 up); **only physically removing power recovers a latched panel**.
 
-The controller ships a runtime fix
-([el133uf1_patch.py](../packages/controller/src/inky_image_display_controller/el133uf1_patch.py)),
-applied to the driver class before `inky.auto.auto()` constructs the panel: a
-real refresh wait that polls the assert(LOW)-then-clear(HIGH) cycle after DRF
-(65 s budget — measured refreshes take ~19 s warm, and e-paper slows when
-cold) so POF is only ever sent after the waveform finishes. On a genuine stall
-it emits the same "timed out" warning the UC8159 driver uses, feeding the
-stall detection below. Verified on hardware: `show()` returns right after
-BUSY clears (~29 s total) instead of after a blind 32 s sleep.
+inky 2.6 fixed this upstream: after DRF the driver now waits for BUSY to drop
+LOW and return HIGH (65 s budget; refreshes measured ~19 s warm, and e-paper
+slows when cold) before it sends POF. The controller therefore requires a fixed
+version and no longer patches the driver itself. **Do not downgrade inky below
+2.6 on a 13.3" panel.**
 
 ## The driver IC boosts its own high voltages
 
@@ -113,10 +109,11 @@ wrapper
 watches two independent signals:
 
 - **"timed out" warnings**: the UC8159 (4–7.3") driver emits a Python
-  `warnings.warn("… timed out …")` when BUSY doesn't clear, and the
-  controller's EL133UF1 busy-wait fix (previous section) emits the same. The
-  controller captures the warning (it otherwise goes to stderr, never the
-  logs) and treats it as a failed refresh.
+  `warnings.warn("… timed out …")` when BUSY doesn't clear, and so does the
+  EL133UF1 driver. The controller captures the warning (it otherwise goes to
+  stderr, never the logs) and treats it as a failed refresh. Only the long
+  refresh wait counts: the EL133UF1 driver also polls BUSY for 1 s after POF,
+  where the line rests LOW, so that wait times out on healthy refreshes too.
 - **the BUSY GPIO, watched directly** (through the driver's own gpiod handle,
   sampled in a background thread for the duration of `show()`): a healthy
   refresh drives BUSY low then back high; if it never goes low, no waveform

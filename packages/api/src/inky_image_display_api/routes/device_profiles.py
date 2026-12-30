@@ -6,7 +6,7 @@ as the global default (used by genai when no override is supplied).
 """
 
 import logging
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from inky_image_display_shared.models import DeviceProfile

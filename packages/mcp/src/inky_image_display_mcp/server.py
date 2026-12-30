@@ -9,9 +9,9 @@ reported in the result instead of aborting, because "next picture on frames
 
 from __future__ import annotations
 
-from datetime import datetime  # noqa: TC003 -- pydantic needs it at runtime
 from typing import TYPE_CHECKING, Annotated, Literal
-from uuid import UUID  # noqa: TC003 -- tool signatures are resolved at runtime
+lazy from datetime import datetime
+lazy from uuid import UUID
 
 from mcp.server.mcpserver import Image, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError

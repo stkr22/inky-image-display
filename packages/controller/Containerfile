@@ -20,8 +20,8 @@ COPY packages/controller/ packages/controller/
 RUN --mount=type=cache,target=/root/.cache \
     uv sync --package inky-image-display-controller --no-dev --no-editable
 
-# Runtime stage: Python 3.15.3-alpine
-FROM docker.io/library/python:3.15.3-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+# Runtime stage: Python 3.15.3-slim-trixie
+FROM docker.io/library/python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 ENV PYTHONUNBUFFERED=1
 

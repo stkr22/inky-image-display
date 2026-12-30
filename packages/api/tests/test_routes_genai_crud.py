@@ -9,7 +9,7 @@ fields, the JSON ``subjects`` column not surviving persistence).
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
+lazy from fastapi.testclient import TestClient
 
 
 class TestPromptBlocksCrud:

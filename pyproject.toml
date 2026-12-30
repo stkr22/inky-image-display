@@ -6,7 +6,7 @@ authors = [
     { name = "stkr22", email = "stkr22@github.com" }
 ]
 license = "GPL-3.0-only"
-requires-python = ">=3.13,<3.16"
+requires-python = ">=3.15,<3.16"
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -24,11 +24,11 @@ override-dependencies = ["idna~=3.18"]
 
 [dependency-groups]
 dev = [
-    "ruff~=0.17.4",
-    "ty~=0.0.101",
+    "ruff~=0.17.8",
+    "ty~=1.5.0",
     "pytest~=9.2.0",
     "pytest-cov~=7.1.0",
-    "pytest-asyncio~=1.4.1",
+    "pytest-asyncio~=1.5.0",
     "pytest-timeout~=2.4.0",
     "aiosqlite~=0.22.1",
     "pillow~=13.0.0",
@@ -83,6 +83,8 @@ select = [
     "ERA",  # eradicate
     "PL",   # pylint
     "RUF",  # ruff-specific rules
+    # Satisfy TC with `lazy import`, not `if TYPE_CHECKING:`, wherever FastAPI,
+    # Pydantic or SQLModel read the annotations: they need the name at runtime.
     "TC",   # flake8-type-checking
     "ASYNC",  # flake8-async (async/await best practices)
     "FAST", # FastAPI-specific rules

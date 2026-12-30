@@ -8,7 +8,7 @@ columns not surviving persistence.
 
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
+lazy from fastapi.testclient import TestClient
 
 
 def _payload(**overrides) -> dict:

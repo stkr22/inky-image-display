@@ -7,18 +7,18 @@ regular rotation.
 """
 
 import logging
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from inky_image_display_shared.models import Image, ImageGroup
-from inky_image_display_shared.schemas.responses import ImageGroupResponse
 from inky_image_display_shared.time import utcnow
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from inky_image_display_shared.schemas.responses import ImageGroupResponse
 
-from inky_image_display_api.schemas import ImageGroupCreate, ImageGroupUpdate
 from inky_image_display_api.services.image_deletion import delete_images as remove_images
 from inky_image_display_api.services.image_group_service import group_response, group_responses, set_group_members
+lazy from inky_image_display_api.schemas import ImageGroupCreate, ImageGroupUpdate
 
 router = APIRouter(prefix="/api/image-groups", tags=["image-groups"])
 logger = logging.getLogger(__name__)

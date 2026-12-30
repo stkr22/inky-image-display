@@ -3,8 +3,8 @@
 All models use extra="ignore" for forward compatibility with new API fields.
 """
 
-from datetime import datetime
 from typing import Literal
+lazy from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 

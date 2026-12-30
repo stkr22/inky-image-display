@@ -8,7 +8,7 @@ everything else.
 """
 
 import logging
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from inky_image_display_shared.models import CalibreSyncJob, Image, ImageBook

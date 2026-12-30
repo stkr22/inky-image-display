@@ -7,7 +7,7 @@ driver, so operators discovered washed-out or muddy results only after a
 byte-for-byte so the UI can show "how it will look on paper" first.
 
 The palettes and the quantize call are copied from
-``inky.inky_el133uf1`` (inky 2.4.0, the version pinned by the controller;
+``inky.inky_el133uf1`` (inky 2.8.0, the version pinned by the controller;
 verified against the installed package). All seeded device profiles are
 Spectra 6 panels, so a single palette pair covers the whole lineup. Keep
 in sync with the controller's driver version if it ever changes.

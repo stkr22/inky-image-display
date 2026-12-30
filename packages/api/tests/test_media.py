@@ -1,8 +1,8 @@
 """Tests for the /media proxy (originals + on-the-fly thumbnails) and SPA serving."""
 
 import io
-from pathlib import Path
 from unittest.mock import MagicMock
+lazy from pathlib import Path
 
 import pytest
 from fastapi import FastAPI

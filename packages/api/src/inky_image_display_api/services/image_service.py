@@ -7,10 +7,10 @@ from inky_image_display_shared.models import Device, DeviceProfile, Image
 from inky_image_display_shared.schemas import DisplayCommand
 from inky_image_display_shared.time import utcnow
 from sqlmodel import col, select
-from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from sqlmodel.ext.asyncio.session import AsyncSession
 
-from inky_image_display_api.config import Settings
 from inky_image_display_api.services.app_settings_service import get_default_refresh_seconds
+lazy from inky_image_display_api.config import Settings
 
 # How many least-recently-shown candidates the picker samples from. Strict
 # oldest-first replays the pool in an identical order every cycle, which

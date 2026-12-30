@@ -41,7 +41,7 @@ class _FakeAiomqttClient:
 
     connect_failures = 0
     connects = 0
-    instances: ClassVar[list["_FakeAiomqttClient"]] = []
+    instances: ClassVar[list[_FakeAiomqttClient]] = []
     payloads: ClassVar[list[bytes]] = []
 
     def __init__(self, **kwargs: object) -> None:
@@ -50,7 +50,7 @@ class _FakeAiomqttClient:
         self.subscribe = AsyncMock()
         _FakeAiomqttClient.instances.append(self)
 
-    async def __aenter__(self) -> "_FakeAiomqttClient":
+    async def __aenter__(self) -> _FakeAiomqttClient:
         _FakeAiomqttClient.connects += 1
         if _FakeAiomqttClient.connects <= _FakeAiomqttClient.connect_failures:
             raise aiomqtt.MqttError("connection refused")
@@ -60,10 +60,10 @@ class _FakeAiomqttClient:
         return None
 
     @property
-    def messages(self) -> "_FakeAiomqttClient":
+    def messages(self) -> _FakeAiomqttClient:
         return self
 
-    def __aiter__(self) -> "_FakeAiomqttClient":
+    def __aiter__(self) -> _FakeAiomqttClient:
         self._queue = list(_FakeAiomqttClient.payloads)
         return self
 

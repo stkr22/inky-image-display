@@ -6,13 +6,13 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from inky_image_display_shared.models import Image
 from inky_image_display_shared.time import utcnow
 from PIL import Image as PILImage
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi import FastAPI
+lazy from fastapi.testclient import TestClient
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 from .conftest import add_images
 

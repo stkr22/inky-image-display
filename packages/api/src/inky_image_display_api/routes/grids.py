@@ -7,7 +7,7 @@ device profiles' physical dimensions — no manual coordinates.
 
 import logging
 from typing import Annotated
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from inky_image_display_shared.models import Grid, GridDevice, Image, ImageGroup

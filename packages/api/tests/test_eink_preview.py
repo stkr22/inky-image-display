@@ -4,10 +4,10 @@ from io import BytesIO
 from unittest.mock import MagicMock
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
 from inky_image_display_api.services.eink_preview import render_eink_preview
 from minio.error import S3Error
 from PIL import Image as PILImage
+lazy from fastapi.testclient import TestClient
 
 
 def _gradient_jpeg(width: int = 64, height: int = 48) -> bytes:

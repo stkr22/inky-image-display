@@ -6,11 +6,11 @@ from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
 from inky_image_display_shared.models import Device, DeviceProfile, Image
 from inky_image_display_shared.time import utcnow
 from PIL import Image as PILImage
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi.testclient import TestClient
 
 
 def _make_jpeg_bytes(width: int = 1600, height: int = 800) -> bytes:

@@ -10,7 +10,7 @@ import logging
 import httpx2
 from inky_image_display_shared.schemas import DeviceRegistration, RegistrationResponse
 
-from inky_image_display_controller.config import APIConfig
+lazy from inky_image_display_controller.config import APIConfig
 
 logger = logging.getLogger(__name__)
 

@@ -10,7 +10,6 @@ from inky_image_display_shared.schemas import (
     RegistrationResponse,
 )
 
-from inky_image_display_controller.config import Settings
 from inky_image_display_controller.display import (
     InkyDisplay,
     MockDisplay,
@@ -21,6 +20,7 @@ from inky_image_display_controller.exceptions import CommunicationError, Display
 from inky_image_display_controller.mqtt_client import MQTTClient
 from inky_image_display_controller.registration import register
 from inky_image_display_controller.s3_client import S3ImageClient
+lazy from inky_image_display_controller.config import Settings
 
 logger = logging.getLogger(__name__)
 

@@ -6,10 +6,10 @@ UI. Rows are pruned to a bounded recent window — this is operational
 visibility ("did my generation work?"), not an audit log.
 """
 
-from uuid import UUID
+lazy from uuid import UUID
 
-from pydantic import NaiveDatetime
 from sqlmodel import Field, SQLModel
+lazy from pydantic import NaiveDatetime
 
 from inky_image_display_shared.time import utcnow
 

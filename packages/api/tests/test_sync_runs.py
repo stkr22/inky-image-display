@@ -5,13 +5,13 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
-from fastapi.testclient import TestClient
 from inky_image_display_api.services.rotation import wake_due_job_workers
 from inky_image_display_shared.models import CalibreSyncJob, ImmichSyncJob, SyncJobRun
 from inky_image_display_shared.time import utcnow
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi.testclient import TestClient
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 def _report(job_id: UUID, *, status: str = "success", started_offset: int = 0) -> dict:

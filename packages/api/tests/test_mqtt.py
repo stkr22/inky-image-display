@@ -8,7 +8,6 @@ from uuid import uuid4
 import aiomqtt
 import pytest
 from inky_image_display_api import mqtt as mqtt_module
-from inky_image_display_api.config import Settings
 from inky_image_display_api.mqtt import MQTTService, _record_ack
 from inky_image_display_api.services.device_registry import upsert_device
 from inky_image_display_shared.models import Device
@@ -18,9 +17,10 @@ from inky_image_display_shared.schemas import (
     DeviceStatus,
     DisplayCommand,
 )
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from inky_image_display_api.config import Settings
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 @pytest.fixture
@@ -237,10 +237,10 @@ class _FlakyBroker:
         self.script = script
         self.subscriptions: list[str] = []
 
-    def __call__(self, **_kwargs: object) -> "_FlakyBroker":
+    def __call__(self, **_kwargs: object) -> _FlakyBroker:
         return self
 
-    async def __aenter__(self) -> "_FlakyBroker":
+    async def __aenter__(self) -> _FlakyBroker:
         step = self.script.pop(0)
         if isinstance(step, BaseException):
             raise step
@@ -253,10 +253,10 @@ class _FlakyBroker:
         self.subscriptions.append(topic)
 
     @property
-    def messages(self) -> "_FlakyBroker":
+    def messages(self) -> _FlakyBroker:
         return self
 
-    def __aiter__(self) -> "_FlakyBroker":
+    def __aiter__(self) -> _FlakyBroker:
         return self
 
     async def __anext__(self) -> MagicMock:

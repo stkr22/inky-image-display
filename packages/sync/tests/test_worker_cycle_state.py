@@ -2,8 +2,8 @@
 
 from unittest.mock import AsyncMock, patch
 
-import pytest
 from inky_image_display_sync.worker import CycleState, WorkerConfig, _run_cycle
+lazy import pytest
 
 
 def _calibre_only() -> WorkerConfig:

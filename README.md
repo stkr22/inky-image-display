@@ -42,6 +42,8 @@ See [docs/main.md](docs/main.md) for the full component breakdown and MQTT topic
 
 ## Quick start
 
+All services need Python 3.15. Raspberry Pi OS ships an older version, so install the controller through [uv](https://docs.astral.sh/uv/), which downloads the right Python itself.
+
 ```bash
 # Install all dependencies
 uv sync --group dev --all-packages

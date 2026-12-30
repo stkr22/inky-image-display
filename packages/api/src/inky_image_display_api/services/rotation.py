@@ -3,11 +3,11 @@
 import asyncio
 import logging
 
-from fastapi import FastAPI
 from inky_image_display_shared.models import CalibreSyncJob, Device, DisplayJob, GeminiSyncJob, ImmichSyncJob
 from inky_image_display_shared.time import utcnow
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi import FastAPI
 
 from inky_image_display_api.services import display_job_service, queue_service, sync_job_scheduling
 from inky_image_display_api.services.app_settings_service import get_quiet_hours, get_stagger_rotation, is_quiet_now

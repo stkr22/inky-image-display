@@ -7,15 +7,15 @@ run row so the UI can tell "in progress" from "waiting for a worker".
 """
 
 from datetime import UTC, datetime, timedelta
-from uuid import UUID
 from zoneinfo import ZoneInfo
+lazy from uuid import UUID
 
 from cronsim import CronSim, CronSimError
 from inky_image_display_shared.models import CalibreSyncJob, DisplayJob, GeminiSyncJob, ImmichSyncJob, SyncJobRun
 from inky_image_display_shared.time import as_utc_aware
-from sqlalchemy import ColumnElement
 from sqlmodel import and_, col, or_, select
-from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from sqlalchemy import ColumnElement
+lazy from sqlmodel.ext.asyncio.session import AsyncSession
 
 # A running row older than this whose worker never reported is abandoned
 # (worker crashed / pod evicted); the next claim marks it as an error so

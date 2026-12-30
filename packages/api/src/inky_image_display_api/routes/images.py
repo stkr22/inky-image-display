@@ -2,10 +2,10 @@
 
 import asyncio
 import logging
-from datetime import datetime
 from io import BytesIO
 from typing import Annotated
 from uuid import UUID, uuid4
+lazy from datetime import datetime
 
 from fastapi import APIRouter, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.encoders import jsonable_encoder
@@ -241,7 +241,7 @@ async def upload_image(
         try:
             with PILImage.open(BytesIO(data)) as pil_image:
                 size = pil_image.size
-        except (UnidentifiedImageError, OSError):
+        except UnidentifiedImageError, OSError:
             return None
         s3.upload_image(storage_path, data, content_type)
         return size

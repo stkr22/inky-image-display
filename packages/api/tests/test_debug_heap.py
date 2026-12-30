@@ -1,11 +1,11 @@
 """Tests for the gated heap-profiling endpoints."""
 
-from collections.abc import Iterator
+lazy from collections.abc import Iterator
 
 import pytest
-from fastapi.testclient import TestClient
-from inky_image_display_api.config import Settings
 from inky_image_display_shared import heap_profile
+lazy from fastapi.testclient import TestClient
+lazy from inky_image_display_api.config import Settings
 
 
 @pytest.fixture

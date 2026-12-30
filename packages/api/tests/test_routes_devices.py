@@ -6,14 +6,14 @@ from unittest.mock import AsyncMock, MagicMock
 
 import aiomqtt
 import pytest
-from fastapi.testclient import TestClient
 from inky_image_display_shared.models import Device, Image
 from inky_image_display_shared.schemas import DeviceRegistration
 from inky_image_display_shared.time import utcnow
 from PIL import Image as PILImage
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi.testclient import TestClient
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 class TestListDevices:
