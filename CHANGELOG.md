@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.0.0](https://github.com/stkr22/inky-image-display/compare/v7.8.1...v8.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* require Python 3.15 ([#171](https://github.com/stkr22/inky-image-display/issues/171))
+
+### Features
+
+* require Python 3.15 ([#171](https://github.com/stkr22/inky-image-display/issues/171)) ([03a3b8b](https://github.com/stkr22/inky-image-display/commit/03a3b8b59f53c187a68baf7bac1e2dc90c456624))
+
 ## [7.8.1](https://github.com/stkr22/inky-image-display/compare/v7.8.0...v7.8.1) (2026-12-29)
 
 
