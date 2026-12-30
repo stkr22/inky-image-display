@@ -11,8 +11,8 @@ only the API accepts input, so there is nothing to share on that side.
 
 from datetime import datetime
 from typing import Annotated
-from uuid import UUID
 from zoneinfo import ZoneInfo
+lazy from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_validator
 

@@ -1,6 +1,6 @@
 """Natural language metadata builder for images."""
 
-from datetime import datetime
+lazy from datetime import datetime
 
 # Constants for name formatting
 _PAIR_COUNT = 2

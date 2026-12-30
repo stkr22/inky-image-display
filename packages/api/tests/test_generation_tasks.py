@@ -9,8 +9,8 @@ from fastapi.testclient import TestClient
 from inky_image_display_api.routes import genai_generate
 from inky_image_display_api.services.generation_tasks import GenerationTaskStore
 from inky_image_display_shared.models import GenerationTask
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel import col, update
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 _EPOCH = datetime(2020, 1, 1)
 

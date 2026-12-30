@@ -7,8 +7,8 @@ at registration.
 
 from uuid import UUID, uuid4
 
-from pydantic import NaiveDatetime
 from sqlmodel import Field, SQLModel
+lazy from pydantic import NaiveDatetime
 
 from inky_image_display_shared.time import utcnow
 

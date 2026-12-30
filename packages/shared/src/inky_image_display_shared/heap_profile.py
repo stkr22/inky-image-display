@@ -154,6 +154,6 @@ def _rss_bytes() -> int | None:
     """Resident set size from procfs, or None where it isn't available."""
     try:
         resident_pages = int(Path("/proc/self/statm").read_text().split()[1])
-    except (OSError, IndexError, ValueError):
+    except OSError, IndexError, ValueError:
         return None
     return resident_pages * os.sysconf("SC_PAGE_SIZE")

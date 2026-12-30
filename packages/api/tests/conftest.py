@@ -5,14 +5,14 @@ import importlib.util
 import os
 import shutil
 import threading
-from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import timedelta
-from pathlib import Path
-from types import ModuleType
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from uuid import uuid4
+lazy from collections.abc import AsyncIterator, Iterator
+lazy from pathlib import Path
+lazy from types import ModuleType
 
 import pytest
 import sqlalchemy as sa

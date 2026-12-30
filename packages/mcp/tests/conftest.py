@@ -8,7 +8,7 @@ from inky_image_display_mcp.api_client import InkyAPIClient
 from inky_image_display_mcp.server import build_server
 from mcp import Client
 from mcp_fakes import FakeAPI
-from mcp_types import CallToolResult, ListToolsResult
+lazy from mcp_types import CallToolResult, ListToolsResult
 
 
 class ToolClient:

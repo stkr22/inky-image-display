@@ -6,8 +6,8 @@ display hardware. MQTT broker parameters and S3 credentials arrive in
 the registration response so they stay centrally managed by the API.
 """
 
-from pathlib import Path
 from typing import Literal
+lazy from pathlib import Path
 
 import yaml
 from pydantic import Field, SecretStr
@@ -74,7 +74,7 @@ class Settings(BaseSettings):
     config_file: Path | None = Field(default=None, description="Path to YAML configuration file")
 
     @classmethod
-    def from_yaml(cls, yaml_path: Path) -> "Settings":
+    def from_yaml(cls, yaml_path: Path) -> Settings:
         """Load settings from a YAML configuration file.
 
         Args:

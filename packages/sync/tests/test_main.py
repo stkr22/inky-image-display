@@ -4,10 +4,10 @@ import logging
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
-import pytest
 from inky_image_display_shared.schemas.responses import CalibreSyncJobResponse
 from inky_image_display_shared.time import utcnow
 from inky_image_display_sync.main import run_calibre_sync
+lazy import pytest
 
 
 def _bookcase_job() -> CalibreSyncJobResponse:

@@ -1,16 +1,15 @@
 """Async HTTP client for Immich API."""
 
-import logging
-from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any
+lazy import logging
+lazy from collections.abc import AsyncGenerator, AsyncIterator
 
 import httpx2
-from inky_image_display_shared.schemas.responses import SyncJobResponse
+lazy from inky_image_display_shared.schemas.responses import SyncJobResponse
 
-from inky_image_display_sync.immich.config import ImmichConnectionConfig
 from inky_image_display_sync.immich.models import (
     AlbumsResponse,
     ImmichAlbum,
@@ -22,6 +21,7 @@ from inky_image_display_sync.immich.payloads import (
     RandomSearchPayload,
     SmartSearchPayload,
 )
+lazy from inky_image_display_sync.immich.config import ImmichConnectionConfig
 
 # Immich's /search/random endpoint caps `size` at 1000.
 RANDOM_SEARCH_MAX_SIZE = 1000
@@ -77,7 +77,7 @@ class ImmichClient:
         self._client: httpx2.AsyncClient | None = None
 
     @asynccontextmanager
-    async def connect(self) -> AsyncGenerator["ImmichClient"]:
+    async def connect(self) -> AsyncGenerator[ImmichClient]:
         """Context manager for HTTP client lifecycle."""
         self._client = httpx2.AsyncClient(
             base_url=self.base_url,

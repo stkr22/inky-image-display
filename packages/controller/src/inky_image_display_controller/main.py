@@ -3,8 +3,8 @@
 import asyncio
 import logging
 import signal
-from pathlib import Path
 from typing import Annotated
+lazy from pathlib import Path
 
 import typer
 from inky_image_display_shared.logging import setup_logging

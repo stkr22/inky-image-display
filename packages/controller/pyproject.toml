@@ -10,21 +10,22 @@ authors = [
     { name = "stkr22", email = "stkr22@github.com" }
 ]
 license = "GPL-3.0-only"
+requires-python = ">=3.15"
 dependencies = [
-    "inky-image-display-shared~=6.6",
+    "inky-image-display-shared~=7.0",
     "aiomqtt~=2.5.1",
-    "httpx2~=2.16.0",
+    "httpx2~=2.18.4",
     "minio~=7.2.20",
     "pillow~=13.0.0",
     "pydantic~=2.14.3",
     "pydantic-settings~=2.16.2",
     "pyyaml~=6.0.3",
-    "typer~=0.29.1",
+    "typer~=0.32.0",
     "urllib3~=2.8.0",
 ]
 
 [project.optional-dependencies]
-rpi = ["inky~=2.6.0"]
+rpi = ["inky~=2.8.0"]
 
 [project.scripts]
 inky-image-display-controller = "inky_image_display_controller.main:app"

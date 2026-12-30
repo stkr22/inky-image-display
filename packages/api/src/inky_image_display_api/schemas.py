@@ -6,8 +6,8 @@ wire contract; they are re-exported here for backwards compatibility.
 """
 
 from typing import Annotated, Literal
-from uuid import UUID
 from zoneinfo import ZoneInfo
+lazy from uuid import UUID
 
 from inky_image_display_shared.motd import is_valid_part
 from inky_image_display_shared.schemas.responses import (
@@ -31,8 +31,8 @@ from inky_image_display_shared.schemas.responses import (
     SyncJobRunResponse,
     UtcDatetime,
 )
-from inky_image_display_shared.time import NaiveUtc
 from pydantic import AfterValidator, BaseModel, Field, field_validator, model_validator
+lazy from inky_image_display_shared.time import NaiveUtc
 
 from inky_image_display_api.services.image_deletion import RESERVED_STORAGE_PREFIXES
 from inky_image_display_api.services.sync_job_scheduling import validate_cron
@@ -715,7 +715,7 @@ class GroupMemberAssignment(BaseModel):
     col: int | None = Field(default=None, ge=0)
 
     @model_validator(mode="after")
-    def _slot_complete(self) -> "GroupMemberAssignment":
+    def _slot_complete(self) -> GroupMemberAssignment:
         if (self.row is None) != (self.col is None):
             raise ValueError("row and col must be set together (or both omitted)")
         return self

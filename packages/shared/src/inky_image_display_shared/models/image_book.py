@@ -6,7 +6,7 @@ query. ``title`` is a snapshot so an image still reads correctly after the book
 is renamed or removed from Calibre.
 """
 
-from uuid import UUID
+lazy from uuid import UUID
 
 from sqlmodel import Field, SQLModel
 

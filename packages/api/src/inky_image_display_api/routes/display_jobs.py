@@ -10,7 +10,7 @@ lives on the grid routes (queue / display-group / release).
 
 import json
 import logging
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from inky_image_display_shared.models import DisplayJob, DisplayJobSlot, ImageGroup, PromptPreset
@@ -27,17 +27,17 @@ from inky_image_display_shared.time import utcnow
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from inky_image_display_api.schemas import (
-    DisplayJobCreate,
-    DisplayJobDisplayRequest,
-    DisplayJobUpdate,
-    MotdRenderRequest,
-)
 from inky_image_display_api.services import display_job_service, grid_service, motd_renderer, queue_service
 from inky_image_display_api.services.display_job_service import MOTD_SCENE_PRESET_NAME
 from inky_image_display_api.services.image_group_service import group_responses
 from inky_image_display_api.services.queue_service import QueueError
 from inky_image_display_api.services.sync_job_scheduling import begin_runs, claim_due_jobs, next_cron_run
+lazy from inky_image_display_api.schemas import (
+    DisplayJobCreate,
+    DisplayJobDisplayRequest,
+    DisplayJobUpdate,
+    MotdRenderRequest,
+)
 
 router = APIRouter(prefix="/api/display-jobs", tags=["display-jobs"])
 logger = logging.getLogger(__name__)

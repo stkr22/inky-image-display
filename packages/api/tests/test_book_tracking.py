@@ -7,8 +7,8 @@ use": a live image, an expired one, and one that has been deleted.
 
 from datetime import timedelta
 
-from fastapi.testclient import TestClient
 from inky_image_display_shared.time import utcnow
+lazy from fastapi.testclient import TestClient
 
 
 def _register(client: TestClient, books: list[tuple[int, str]], **extra) -> str:

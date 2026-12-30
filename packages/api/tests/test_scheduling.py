@@ -9,13 +9,13 @@ from datetime import datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from fastapi.testclient import TestClient
-from inky_image_display_api.config import Settings
 from inky_image_display_api.services.sync_job_scheduling import next_cron_run, validate_cron
 from inky_image_display_shared.models import Device, Grid
 from inky_image_display_shared.time import utcnow
-from sqlalchemy.ext.asyncio import AsyncEngine
 from sqlmodel.ext.asyncio.session import AsyncSession
+lazy from fastapi.testclient import TestClient
+lazy from inky_image_display_api.config import Settings
+lazy from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 class TestPatchDevice:

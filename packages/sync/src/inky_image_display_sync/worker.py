@@ -23,8 +23,8 @@ from typing import TYPE_CHECKING, Literal
 import aiomqtt
 from inky_image_display_shared import heap_profile
 from inky_image_display_shared.schemas import DeviceStatus
-from pydantic import SecretStr  # noqa: TC002 — pydantic-settings resolves at runtime
 from pydantic_settings import BaseSettings, SettingsConfigDict
+lazy from pydantic import SecretStr
 
 from inky_image_display_sync.calibre.client import CalibreClient
 from inky_image_display_sync.calibre.config import CalibreConnectionConfig

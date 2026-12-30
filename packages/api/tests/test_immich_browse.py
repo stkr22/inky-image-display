@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from inky_image_display_api.config import Settings
 from inky_image_display_api.routes import immich_browse
+lazy from inky_image_display_api.config import Settings
 
 from .conftest import make_settings
 

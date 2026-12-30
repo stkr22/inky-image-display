@@ -19,7 +19,7 @@ from inky_image_display_shared.schemas import RegistrationResponse
 class _ForeverMQTT:
     """MQTT client stand-in whose ``run()`` never returns on its own."""
 
-    instances: ClassVar[list["_ForeverMQTT"]] = []
+    instances: ClassVar[list[_ForeverMQTT]] = []
     started: ClassVar[asyncio.Event]
 
     def __init__(self, **kwargs: object) -> None:

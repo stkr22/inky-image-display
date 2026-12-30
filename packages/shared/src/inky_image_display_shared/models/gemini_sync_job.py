@@ -7,10 +7,10 @@ sized for ``target_device``, using the prompt blocks from ``prompt_preset``.
 
 from uuid import UUID, uuid4
 
-from pydantic import NaiveDatetime
 from sqlalchemy import Column
 from sqlalchemy.types import JSON
 from sqlmodel import Field, SQLModel
+lazy from pydantic import NaiveDatetime
 
 from inky_image_display_shared.time import utcnow
 

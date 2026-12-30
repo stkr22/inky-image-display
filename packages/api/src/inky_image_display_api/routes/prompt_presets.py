@@ -1,7 +1,7 @@
 """REST endpoints for prompt preset management."""
 
 import logging
-from uuid import UUID
+lazy from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request
 from inky_image_display_shared.models import PromptPreset

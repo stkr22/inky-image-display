@@ -5,10 +5,10 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
+lazy from sqlalchemy import Connection
 
-from inky_image_display_api.config import Settings
+lazy from inky_image_display_api.config import Settings
 
 logger = logging.getLogger(__name__)
 

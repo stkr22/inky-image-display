@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import re
 import threading
 import time
 import warnings
@@ -17,13 +18,12 @@ logger = logging.getLogger(__name__)
 # A stalled refresh never raises from the Inky driver, so the controller
 # watches two independent signals:
 #
-#  * "timed out" warnings: the UC8159 (4-7.3") driver emits
-#    warnings.warn("... timed out ...") when BUSY fails to clear, and our
-#    runtime fix for the EL133UF1 (13.3") driver (el133uf1_patch, applied at
-#    init) emits the same — the stock EL133UF1 _busy_wait never polls at all
-#    (pimoroni/inky#254) and used to power-off the panel mid-refresh, which is
-#    what latched panels into an unrecoverable stuck state. We capture the
-#    warning (it otherwise goes to stderr, never reaching the logs).
+#  * "timed out" warnings: the drivers emit warnings.warn("... timed out ...")
+#    when BUSY fails to clear during the refresh. We capture the warning (it
+#    otherwise goes to stderr, never reaching the logs). inky must stay at 2.6
+#    or later: older EL133UF1 (13.3") drivers never polled BUSY at all
+#    (pimoroni/inky#254) and powered the panel off mid-refresh, which latched
+#    panels into an unrecoverable stuck state.
 #  * the BUSY GPIO, watched directly during show() (see _run_show_once). BUSY
 #    is active-LOW — measured on EL133UF1 hardware 2026-07-10: LOW from
 #    power-on until the waveform completes (~19 s), HIGH when ready. A healthy
@@ -48,6 +48,9 @@ DEFAULT_RETRY_DELAY_S = 2.0
 # How often to sample the BUSY GPIO while a refresh runs. A real refresh holds
 # BUSY low for seconds, so 100 ms comfortably catches the transition.
 DEFAULT_BUSY_POLL_INTERVAL_S = 0.1
+# The drivers allow 32-65 s for the refresh itself and at most 1 s for every
+# other wait, so anything in between separates the two.
+_MIN_REFRESH_TIMEOUT_S = 10.0
 
 
 def _busy_is_asserted(value: object) -> bool | None:
@@ -79,6 +82,21 @@ def _busy_is_asserted(value: object) -> bool | None:
     return None
 
 
+def _is_refresh_timeout(message: str) -> bool:
+    """Tell a stalled refresh apart from a harmless short busy-wait timeout.
+
+    The drivers warn with the same text for every wait. After power-off the
+    EL133UF1's BUSY line rests LOW, so the driver's 1 s wait there times out on
+    a perfectly healthy refresh; counting it would fail and retry every update.
+    A timeout with no readable duration counts as a stall, because acking a
+    refresh that never happened is worse than an extra retry.
+    """
+    if "timed out" not in message.lower():
+        return False
+    duration = re.search(r"after (\d+(?:\.\d+)?)s", message)
+    return duration is None or float(duration.group(1)) >= _MIN_REFRESH_TIMEOUT_S
+
+
 def _classify_refresh(*, timed_out: bool, busy_observed: bool, went_busy: bool) -> str | None:
     """Decide whether one refresh attempt failed, returning a reason or None.
 
@@ -86,10 +104,10 @@ def _classify_refresh(*, timed_out: bool, busy_observed: bool, went_busy: bool) 
     ``None`` means the refresh looks healthy; a string is the operator-facing
     failure reason carried into the retry loop and the device-health ack.
 
-    A stuck-mid-update panel is caught by the timed-out signal (the patched
-    EL133UF1 driver and the stock UC8159 driver both warn when BUSY doesn't
-    clear); the line's level *after* show() proves nothing, because a cleanly
-    powered-off panel rests at the same LOW level as a stuck-busy one.
+    A stuck-mid-update panel is caught by the timed-out signal (the
+    drivers warn when BUSY doesn't clear); the line's level *after* show()
+    proves nothing, because a cleanly powered-off panel rests at the same LOW
+    level as a stuck-busy one.
 
     This cannot detect a *partial* refresh (e.g. the 13.3 updating only one of
     its two halves): BUSY cycles normally in that case and the fault is
@@ -197,12 +215,6 @@ class InkyDisplay:
             if _display is None:
                 from inky.auto import auto  # noqa: PLC0415
 
-                from inky_image_display_controller.el133uf1_patch import apply_busy_wait_fix  # noqa: PLC0415
-
-                # Must run before auto() builds the panel object: the stock
-                # EL133UF1 busy-wait powers the panel off mid-refresh, which
-                # is what latched panels into needing a physical power cycle.
-                apply_busy_wait_fix()
                 _display = auto()
             self._display: Any = _display
             self._width: int = self._display.width
@@ -321,8 +333,8 @@ class InkyDisplay:
         Two independent stall signals (see the module-level comment):
 
         * the driver's ``warnings.warn("... timed out ...")`` — emitted by the
-          stock UC8159 driver and by our EL133UF1 busy-wait fix
-          (el133uf1_patch) when BUSY never completes its cycle, and
+          driver when BUSY never completes its cycle (see
+          _is_refresh_timeout for which of these count), and
         * direct BUSY-pin watching: BUSY is sampled in a background thread for
           the duration of ``show()``. A healthy refresh drives it low (busy)
           then back high; never-low means no waveform ran. When BUSY can't be
@@ -387,7 +399,7 @@ class InkyDisplay:
             logger.warning("Inky driver warning during refresh: %s", w.message)
 
         reason = _classify_refresh(
-            timed_out=any("timed out" in str(w.message).lower() for w in caught),
+            timed_out=any(_is_refresh_timeout(str(w.message)) for w in caught),
             busy_observed=busy_observed,
             went_busy=went_busy,
         )

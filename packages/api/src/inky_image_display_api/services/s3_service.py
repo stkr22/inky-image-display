@@ -2,13 +2,13 @@
 
 import io
 import logging
-from collections.abc import Iterator
 from typing import Any
+lazy from collections.abc import Iterator
 
 from minio import Minio
 from minio.error import S3Error
 
-from inky_image_display_api.config import Settings
+lazy from inky_image_display_api.config import Settings
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ _STREAM_CHUNK = 32 * 1024
 _MISSING_CODES = frozenset({"NoSuchKey", "NoSuchObject"})
 
 
-def stat_or_none(s3: "S3Service", key: str) -> Any:
+def stat_or_none(s3: S3Service, key: str) -> Any:
     """Stat ``key``; ``None`` only when the object genuinely does not exist.
 
     Every derived-object cache (thumbnails, previews, panel crops) asks

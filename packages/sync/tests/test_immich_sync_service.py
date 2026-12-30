@@ -1,7 +1,7 @@
-from collections.abc import AsyncIterator
 from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
+lazy from collections.abc import AsyncIterator
 
 import pytest
 from inky_image_display_shared.schemas.responses import (

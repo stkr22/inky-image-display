@@ -5,7 +5,7 @@ multiple ids or emulates OR by unioning per-id queries, so persisting and
 validating them correctly is what protects the operator's intent.
 """
 
-from fastapi.testclient import TestClient
+lazy from fastapi.testclient import TestClient
 
 
 def _job_body(seed_profile, **overrides) -> dict:

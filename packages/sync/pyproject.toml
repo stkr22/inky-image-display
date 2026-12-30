@@ -10,10 +10,11 @@ authors = [
     { name = "stkr22", email = "stkr22@github.com" }
 ]
 license = "GPL-3.0-only"
+requires-python = ">=3.15"
 dependencies = [
-    "inky-image-display-shared~=6.6",
-    "typer~=0.29.1",
-    "httpx2~=2.16.0",
+    "inky-image-display-shared~=7.0",
+    "typer~=0.32.0",
+    "httpx2~=2.18.4",
     "minio~=7.2.20",
     "pydantic~=2.14.3",
     "pydantic-settings~=2.16.2",

@@ -13,6 +13,7 @@ from inky_image_display_controller.display import (
     MockDisplay,
     _busy_is_asserted,
     _classify_refresh,
+    _is_refresh_timeout,
     create_display,
 )
 from inky_image_display_controller.exceptions import DisplayError
@@ -74,7 +75,7 @@ class _FakeGpio:
     the refresh runs, ``ACTIVE`` (high) when ready.
     """
 
-    def __init__(self, panel: "_FakeInkyPanel") -> None:
+    def __init__(self, panel: _FakeInkyPanel) -> None:
         self._panel = panel
 
     def get_value(self, pin: int) -> _FakeBusyValue:
@@ -94,7 +95,7 @@ class _FakeInkyPanel:
     EL133UF1's active-low BUSY line via a gpiod-like handle: ``"asserts"``
     drives BUSY low then back high (healthy), ``"never"`` keeps it high (no
     waveform ran, silent under the stock driver), ``"stuck"`` holds it low and
-    warns "timed out" — mirroring the patched driver (el133uf1_patch), whose
+    warns "timed out" — mirroring the real driver, whose
     refresh wait warns when BUSY never clears. A busy profile is the only
     thing that exposes a ``_gpio``/``busy_pin``, so the default fake stays on
     the warning-only path.
@@ -158,8 +159,8 @@ class _FakeInkyPanel:
                 self._attach_gpio()  # the real driver attaches its handle ~0.7s into show()
             self._simulate_busy()
         if self._busy_profile == "stuck":
-            # The patched driver's _refresh_wait warns when BUSY never clears.
-            warnings.warn("Busy Wait: Timed out after 65.00s (busy asserted: True)", stacklevel=1)
+            # The driver's _refresh_wait warns when BUSY never clears.
+            warnings.warn("Refresh Wait: Timed out after 65.00s", stacklevel=1)
         if self._fail_forever or self.show_calls <= self._timeouts:
             warnings.warn("Busy Wait: Timed out after 32.00s", stacklevel=1)
 
@@ -275,6 +276,23 @@ class TestClassifyRefresh:
         assert _classify_refresh(timed_out=False, busy_observed=False, went_busy=False) is None
 
 
+class TestRefreshTimeoutWarnings:
+    @pytest.mark.parametrize(
+        ("message", "expected"),
+        [
+            ("Refresh Wait: Timed out after 65.00s", True),
+            ("Refresh Wait: Timed out waiting for busy after 65.00s", True),
+            ("Busy Wait: Timed out after 32.00s", True),
+            ("Busy Wait: Timed out", True),
+            ("Busy Wait: Timed out after 1.00s", False),
+            ("Busy Wait: Timed out after 0.30s", False),
+            ("something unrelated", False),
+        ],
+    )
+    def test_only_refresh_length_timeouts_count_as_stalls(self, message: str, expected: bool) -> None:
+        assert _is_refresh_timeout(message) is expected
+
+
 class TestBusyPinStallDetection:
     """Direct BUSY-pin watching catches the silent EL133UF1 stall the driver
     never warns about (and which the timed-out-string check cannot see)."""
@@ -300,7 +318,7 @@ class TestBusyPinStallDetection:
 
     @pytest.mark.asyncio
     async def test_busy_stuck_is_detected_via_driver_timeout(self) -> None:
-        # BUSY asserts but never clears: the patched driver warns "timed out"
+        # BUSY asserts but never clears: the driver warns "timed out"
         # (a level check after show() can't distinguish stuck-busy from a
         # cleanly powered-off panel, so the warning is the signal).
         panel = _FakeInkyPanel(busy_profile="stuck")

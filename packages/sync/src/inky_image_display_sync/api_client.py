@@ -35,8 +35,8 @@ if TYPE_CHECKING:
 
     from inky_image_display_sync.immich.config import APIClientConfig
 else:
-    from datetime import datetime  # noqa: TC003 -- pydantic needs this at runtime
-    from uuid import UUID  # noqa: TC003
+    lazy from datetime import datetime
+    lazy from uuid import UUID
 
 
 # Kept at or below the API's per-request cap so one page is never silently

@@ -4,9 +4,9 @@ import asyncio
 import contextlib
 import logging
 import threading
-from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
+lazy from collections.abc import AsyncGenerator
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request

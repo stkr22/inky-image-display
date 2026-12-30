@@ -5,7 +5,6 @@ import time
 from dataclasses import replace
 
 import pytest
-from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from inky_image_display_api.auth import (
     AuthRuntime,
@@ -20,8 +19,9 @@ from inky_image_display_api.auth import (
 from inky_image_display_api.auth.policy import origin_rejected
 from inky_image_display_api.auth.sessions import SESSION_COOKIE
 from inky_image_display_api.config import Settings
-from inky_image_display_shared.models import DeviceProfile
 from inky_image_display_shared.schemas import DeviceRegistration
+lazy from fastapi import FastAPI
+lazy from inky_image_display_shared.models import DeviceProfile
 
 SECRET = "test-secret"
 

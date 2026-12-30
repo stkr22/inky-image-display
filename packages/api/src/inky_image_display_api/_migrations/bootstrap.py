@@ -8,8 +8,8 @@ both build the same schema.
 """
 
 from inky_image_display_shared import models  # noqa: F401 — registers every table on the metadata
-from sqlalchemy import Connection
 from sqlmodel import SQLModel
+lazy from sqlalchemy import Connection
 
 target_metadata = SQLModel.metadata
 

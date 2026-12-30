@@ -6,8 +6,8 @@ while allowing future settings to be numbers, booleans, or short lists
 without further migrations.
 """
 
-from pydantic import NaiveDatetime
 from sqlmodel import Field, SQLModel
+lazy from pydantic import NaiveDatetime
 
 from inky_image_display_shared.time import utcnow
 
